@@ -38,7 +38,8 @@ def _cpu_percent() -> int | None:
     """Tai CPU trung binh 1 phut, quy ra % tren tong so nhan."""
     try:
         return min(100, round(os.getloadavg()[0] / (os.cpu_count() or 1) * 100))
-    except OSError:
+    except (AttributeError, OSError):
+        # Windows does not provide os.getloadavg; keep the dashboard available.
         return None
 
 

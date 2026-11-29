@@ -122,7 +122,8 @@ public class MainWindow {
     private static final long HEARTBEAT_IDLE_SECONDS = 45;
     /** Bao lâu kiểm tra độ rảnh một lần. */
     private static final long HEARTBEAT_CHECK_SECONDS = 15;
-    private static final int MIN_USERNAME_LENGTH = 3;
+    // Login must also accept existing short accounts such as the seeded fm and sv.
+    private static final int MIN_USERNAME_LENGTH = 1;
     private static final int MAX_USERNAME_LENGTH = 32;
 
     /** Luồng riêng cho kết nối DUYỆT (browseSession): LIST/CWD/MKD/đổi tên/xóa/ACL. Kênh điều khiển là tuần tự,
@@ -807,7 +808,7 @@ public class MainWindow {
                 if (!user.equals("anonymous")
                         && (user.length() < MIN_USERNAME_LENGTH || user.length() > MAX_USERNAME_LENGTH
                         || !user.matches("[A-Za-z0-9][A-Za-z0-9._-]*"))) {
-                    return "Tên tài khoản dài 3-32 ký tự, bắt đầu bằng chữ/số và chỉ dùng chữ, số, '.', '_' hoặc '-'.";
+                    return "Tên tài khoản dài 1-32 ký tự, bắt đầu bằng chữ/số và chỉ dùng chữ, số, '.', '_' hoặc '-'.";
                 }
                 if (pass.isEmpty()) {
                     return "Vui lòng nhập mật khẩu.";

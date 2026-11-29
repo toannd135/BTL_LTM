@@ -23,6 +23,7 @@ import ftpserver.auth.User;
 import ftpserver.auth.UserManager;
 import ftpserver.rbac.RbacService;
 import ftpserver.scan.ScanService;
+import ftpserver.support.ScannerStub;
 
 /** Vong nghiep vu tren PostgreSQL that (Testcontainers, postgres:16-alpine, xem {@link TestDb}). */
 class PostgresRoundTripTest {
@@ -101,7 +102,7 @@ class PostgresRoundTripTest {
         strict.onUpload("/a.txt", f);
         assertEquals("file is pending malware scan", strict.blockReason("/a.txt"));
         strict.onUpload("/a.txt", f); // upsert lan hai
-        ScanService infected = new ScanService(db, List.of("sh", "-c", "exit 1", "--"), true);
+        ScanService infected = new ScanService(db, ScannerStub.command(1), true);
         infected.onUpload("/a.txt", f);
         long deadline = System.currentTimeMillis() + 15_000;
         while (!"file is infected".equals(infected.blockReason("/a.txt")) && System.currentTimeMillis() < deadline) {

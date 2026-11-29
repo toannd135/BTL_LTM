@@ -87,7 +87,12 @@ def files_export(request: Request, status: str = "", q: str = "", ext: str = "",
 @router.post("/files/sync")
 def files_sync(request: Request, admin: str = Depends(require("scan:manage")), csrf: str = Form(...)):
     check_csrf(request, csrf)
-    added, changed = sync_files()
+    try:
+        added, changed = sync_files()
+    except (storage.StorageError, OSError) as e:
+        audit(admin, "ADMIN_FILE_SYNC", str(e), ok=False)
+        flash(request, f"Không thể đồng bộ kho tệp: {e}", "danger")
+        return back(files_return(request))
     audit(admin, "ADMIN_FILE_SYNC", f"added={added} changed={changed}")
     flash(request, f"Đồng bộ xong: {added} tệp mới, {changed} tệp thay đổi")
     return back(files_return(request))

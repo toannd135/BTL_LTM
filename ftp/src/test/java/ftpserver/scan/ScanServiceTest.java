@@ -17,6 +17,7 @@ import org.junit.jupiter.api.io.TempDir;
 import ftpserver.db.Database;
 import ftpserver.db.TestDb;
 import ftpserver.db.Migrator;
+import ftpserver.support.ScannerStub;
 
 class ScanServiceTest {
 
@@ -43,22 +44,34 @@ class ScanServiceTest {
     void infectedIsAlwaysBlocked_cleanIsNot(@TempDir Path tmp) throws Exception {
         Path f = Files.writeString(tmp.resolve("a.txt"), "hello");
         Database db = db(tmp);
-        ScanService svc = new ScanService(db, List.of("sh", "-c", "exit 1", "--"), true);
+        ScanService svc = new ScanService(db, ScannerStub.command(1), true);
         svc.onUpload("/a.txt", f);
         svc.runScan("/a.txt", f, sha(db, "/a.txt"));
         assertNotNull(svc.blockReason("/a.txt"));
         assertEquals("file is infected", svc.blockReason("/a.txt"));
 
-        ScanService clean = new ScanService(db, List.of("sh", "-c", "exit 0", "--"), true);
+        ScanService clean = new ScanService(db, ScannerStub.command(0), true);
         clean.runScan("/a.txt", f, sha(db, "/a.txt")); // ghi de trang thai thanh CLEAN
         assertNull(clean.blockReason("/a.txt"));
     }
 
-    /** ClamAV that (bo qua neu may khong cai clamscan): EICAR bi chan, tep thuong qua. */
+    /** Real ClamAV via the configured daemon, or a local clamscan installation. */
     @Test
-    void realClamscanDetectsEicar(@TempDir Path tmp) throws Exception {
+    void realClamAvDetectsEicar(@TempDir Path tmp) throws Exception {
+        String endpoint = System.getenv("FTP_TEST_CLAMD");
+        if (endpoint != null && !endpoint.isBlank()) {
+            ClamdClient clamd = ClamdClient.parse(endpoint, 30_000);
+            // Stream the test sample in memory so host antivirus cannot remove a test fixture.
+            byte[] eicar = ("X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*")
+                    .getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+            assertEquals(ClamdClient.Verdict.INFECTED,
+                    clamd.scan(new java.io.ByteArrayInputStream(eicar)).verdict());
+            assertEquals(ClamdClient.Verdict.CLEAN,
+                    clamd.scan(new java.io.ByteArrayInputStream("hello".getBytes(java.nio.charset.StandardCharsets.US_ASCII))).verdict());
+            return;
+        }
         Assumptions.assumeTrue(Stream.of(System.getenv("PATH").split(File.pathSeparator))
-                .anyMatch(d -> Files.isExecutable(Path.of(d, "clamscan"))), "clamscan not installed");
+                .anyMatch(d -> Files.isExecutable(Path.of(d, "clamscan"))), "clamscan not installed and FTP_TEST_CLAMD not configured");
         Database db = db(tmp);
         ScanService svc = new ScanService(db, List.of("clamscan", "--no-summary"), true);
         Path eicar = Files.writeString(tmp.resolve("eicar.txt"),
@@ -76,7 +89,7 @@ class ScanServiceTest {
     void overwritingFileResetsToPending_andStaleScanResultIsIgnored(@TempDir Path tmp) throws Exception {
         Path f = Files.writeString(tmp.resolve("a.txt"), "v1");
         Database db = db(tmp);
-        ScanService scanner = new ScanService(db, List.of("sh", "-c", "exit 0", "--"), true);
+        ScanService scanner = new ScanService(db, ScannerStub.command(0), true);
         ScanService noScanner = new ScanService(db, List.of(), true); // onUpload khong tu chay quet nen test xac dinh
         noScanner.onUpload("/a.txt", f);
         scanner.runScan("/a.txt", f, sha(db, "/a.txt"));
@@ -95,7 +108,7 @@ class ScanServiceTest {
     void moveAndRemoveFollowTheFile(@TempDir Path tmp) throws Exception {
         Path f = Files.writeString(tmp.resolve("a.txt"), "x");
         Database db = db(tmp);
-        ScanService svc = new ScanService(db, List.of("sh", "-c", "exit 1", "--"), false);
+        ScanService svc = new ScanService(db, ScannerStub.command(1), false);
         svc.onUpload("/d/a.txt", f);
         svc.runScan("/d/a.txt", f, sha(db, "/d/a.txt"));
         svc.moved("/d", "/e");
@@ -186,7 +199,7 @@ class ScanServiceTest {
         Path f = Files.writeString(root.resolve("v.bin"), "virus");
         Database db = db(tmp);
         new ScanService(db, List.of(), true).onUpload("/v.bin", store, f); // chi dang ky PENDING
-        ScanService svc = new ScanService(db, List.of("sh", "-c", "exit 1", "--"), true);
+        ScanService svc = new ScanService(db, ScannerStub.command(1), true);
         svc.runScan("/v.bin", f, sha(db, "/v.bin"), store, f);
         assertEquals(false, Files.exists(f));
         assertEquals("file is quarantined", svc.blockReason("/v.bin"));

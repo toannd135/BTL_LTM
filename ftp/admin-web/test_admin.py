@@ -1,8 +1,11 @@
 """Kiem thu trang admin: python test_admin.py (can fastapi, httpx). Tu dung CSDL tam tu cac tep migration SQL.
 Can PostgreSQL: dat ADMIN_TEST_PG_URL=postgresql://u:p@host:port/db
-(CANH BAO: test XOA SACH schema public cua DB do roi ap lai migration)."""
+(CANH BAO: test XOA SACH schema public cua DB do roi ap lai migration).
+Cai dependency: pip install -r requirements-test.txt.
+Mac dinh gia lap ket qua scanner; ADMIN_TEST_CLAMAV=1 bat kiem thu EICAR voi ClamAV that."""
 import os, re, sys, tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 tmp = Path(tempfile.mkdtemp())
 PG_URL = os.environ.get("ADMIN_TEST_PG_URL", "").strip()
@@ -16,7 +19,7 @@ for k in ("FTP_DB_USER", "FTP_DB_PASSWORD"):
 
 here = Path(__file__).parent
 mig = (here.parent / "ftp" if (here.parent / "ftp").is_dir() else here.parent) / "src/main/resources/db/migration"
-scripts = [(mig / l.strip()).read_text() for l in (mig / "index.txt").read_text().splitlines()
+scripts = [(mig / l.strip()).read_text(encoding="utf-8") for l in (mig / "index.txt").read_text(encoding="utf-8").splitlines()
            if l.strip() and not l.startswith("#")]
 import psycopg
 with psycopg.connect(PG_URL, autocommit=True) as conn:
@@ -213,18 +216,42 @@ with db.db() as d:
     check("dat lai mat khau", security.verify_password("moi1234", d.execute("SELECT password_hash FROM users WHERE username='sv'").fetchone()[0]))
 
 # files
+real_clamav = os.environ.get("ADMIN_TEST_CLAMAV") == "1"
+if real_clamav and not (config.CLAMD or shutil.which("clamscan") or shutil.which("clamdscan")):
+    sys.exit("ADMIN_TEST_CLAMAV=1 requires ClamAV (FTP_CLAMD, clamscan or clamdscan)")
 (config.ROOT / "sv" / "ok.txt").write_text("hello")
-(config.ROOT / "sv" / "eicar.txt").write_text(r"X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*")
+# The regular workflow test uses inert content so host antivirus cannot remove its fixture.
+# Opt in to the real engine test in an environment prepared for EICAR.
+sample = (r"X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"
+          if real_clamav else "quarantine workflow fixture")
+(config.ROOT / "sv" / "eicar.txt").write_text(sample)
 t = token(c, "/files")
+for storage_error in (PermissionError("Test storage unavailable"), storage.StorageError("Test storage unavailable")):
+    # Let one INSERT succeed before the next file fails, to verify transaction rollback.
+    with patch.object(config.STORE, "sha256", side_effect=["0" * 64, storage_error]):
+        response = c.post("/files/sync", data={"csrf": t})
+    with db.db() as d:
+        records = d.execute("SELECT COUNT(*) FROM files").fetchone()[0]
+    sync_audit = auditlog.read_audit(1, event="ADMIN_FILE_SYNC")[0]
+    check(f"dong bo loi {type(storage_error).__name__}: bao loi, khong HTTP 500, rollback CSDL",
+          response.status_code == 303 and "Test storage unavailable" in c.get("/files").text and records == 0
+          and sync_audit["result"] == "FAIL")
 c.post("/files/sync", data={"csrf": t})
 with db.db() as d:
     files = {r["path"]: r for r in d.execute("SELECT * FROM files")}
 check("dong bo tim thay 2 tep, trang thai PENDING", set(files) == {"/sv/ok.txt", "/sv/eicar.txt"} and all(f["status"] == "PENDING" for f in files.values()))
-if shutil.which("clamscan") or shutil.which("clamdscan"):
+if real_clamav:
     c.post(f"/files/{files['/sv/eicar.txt']['id']}/scan", data={"csrf": t})
     with db.db() as d:
         st = d.execute("SELECT status FROM files WHERE path='/sv/eicar.txt'").fetchone()[0]
-    print("INFO ClamAV quet EICAR ->", st)
+    check("ClamAV that quet EICAR -> QUARANTINED", st == "QUARANTINED")
+else:
+    with patch("file_service.scan_file", return_value=("INFECTED", "Test-Signature")):
+        c.post(f"/files/{files['/sv/eicar.txt']['id']}/scan", data={"csrf": t})
+    with db.db() as d:
+        st = d.execute("SELECT status FROM files WHERE path='/sv/eicar.txt'").fetchone()[0]
+    check("scanner gia lap bao nhiem -> tu dong cach ly", st == "QUARANTINED")
+    print("SKIP ClamAV that: dat ADMIN_TEST_CLAMAV=1 de kiem thu EICAR")
 c.post(f"/files/{files['/sv/ok.txt']['id']}/approve", data={"csrf": t})
 with db.db() as d:
     check("duyet tep sach", d.execute("SELECT status FROM files WHERE path='/sv/ok.txt'").fetchone()[0] == "CLEAN")
@@ -594,9 +621,11 @@ def js_syntax_errors(html: str) -> str:
         return ""
     errors = []
     for js in re.findall(r"<script>(.*?)</script>", html, re.S):
-        with _tf.NamedTemporaryFile("w", suffix=".js", delete=False) as f:
-            f.write(js)
-        r = _sp.run(["node", "--check", f.name], capture_output=True, text=True)
+        with _tf.TemporaryDirectory() as js_dir:
+            js_file = Path(js_dir) / "check.js"
+            js_file.write_text(js, encoding="utf-8")
+            r = _sp.run(["node", "--check", str(js_file)], capture_output=True,
+                        text=True, encoding="utf-8", timeout=15)
         if r.returncode:
             errors.append(next((l for l in r.stderr.splitlines() if "Error" in l), r.stderr.strip()[:200]))
     return "; ".join(errors)
