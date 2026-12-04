@@ -434,7 +434,8 @@ public class ClientSession implements Runnable {
             return true;
         }
         return breakglass(key); // neu vai tro/ACL khong cho, cap quyen dac biet con han van co the cho phep
-    }
+    }    /** Thoi gian cho cac phien dang chay ket thuc khi tat server. */
+
 
     /**
      * "/" va "/home" la vung chung: voi nhan vien co thu muc ca nhan (xem PassCommandHandler), quyen WRITE tren chinh

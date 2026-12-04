@@ -15,21 +15,15 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-/**
- * Luu tren dia cuc bo: Path "ao" chinh la duong dan that (root.dir). Dung cho phat trien/test.
- *
- * <p>Upload ghi de di qua tep tam {@code <ten>.part-<tag>} roi ATOMIC_MOVE khi commit; APPE/REST ghi thang vao tep dich.
- */
 public final class LocalFileStore implements FileStore {
 
     private final Path root;
-    private final Path quarantineDir; // null = khong ho tro cach ly
+    private final Path quarantineDir;
 
     public LocalFileStore(Path root) {
         this(root, null);
     }
 
-    /** @param quarantineDir thu muc cach ly tep nhiem (nam ngoai root), null = khong cach ly */
     public LocalFileStore(Path root, Path quarantineDir) {
         this.root = root;
         this.quarantineDir = quarantineDir;
@@ -86,7 +80,6 @@ public final class LocalFileStore implements FileStore {
 
     @Override
     public Upload beginUpload(Path target, boolean append, long offset, String tag) throws IOException {
-        // APPE/REST phai giu du lieu cu nen ghi thang vao tep dich; ghi de thi qua tep tam.
         boolean direct = append || offset > 0;
         Path out = direct ? target : target.resolveSibling(target.getFileName() + ".part-" + tag);
         OutputStream os;

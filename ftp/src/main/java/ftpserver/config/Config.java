@@ -7,13 +7,6 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Properties;
 
-/**
- * Cau hinh server, doc tu tep .properties (mac dinh ftpserver.conf). Bat bien sau khi tao.
- *
- * <p>Nhieu khoa co the ghi de bang bien moi truong (FTP_*), uu tien bien moi truong — dung de khong
- * ghi bi mat (mat khau DB, khoa S3, mat khau keystore) vao tep cau hinh. Gia tri sai hoac thieu se nem
- * {@link IllegalArgumentException} ngay luc khoi dong.
- */
 public class Config {
 
     private final int controlPort;
@@ -38,13 +31,10 @@ public class Config {
     private final String s3QuarantineBucket;
     private final int scanRescanDays;
 
-    /** Gioi han mac dinh cua scan.max_bytes (500 MiB). */
     public static final long DEFAULT_SCAN_MAX_BYTES = 524_288_000L;
 
-    /** Mac dinh scan.rescan_days: tep CLEAN quet lan cuoi qua 7 ngay thi quet lai (chu ky moi). */
     public static final int DEFAULT_SCAN_RESCAN_DAYS = 7;
 
-    /** Cau hinh object storage S3 (SeaweedFS). */
     public record S3Settings(String endpoint, String region, String accessKey, String secretKey, String bucket, String prefix) {}
 
     private Config(int controlPort, Path rootDir, int dataPortMin, int dataPortMax,
@@ -75,57 +65,30 @@ public class Config {
         this.scanRescanDays = scanRescanDays;
     }
 
-    /** Cong kenh dieu khien (control.port), thuong la 21. */
     public int controlPort() { return controlPort; }
-    /** Thu muc goc chua tep (root.dir); voi S3 la "/" ao trong bucket. */
     public Path rootDir() { return rootDir; }
-    /** Khoang cong cho kenh du lieu PASV [data.port.min, data.port.max]; phai mo tren firewall. */
     public int dataPortMin() { return dataPortMin; }
     public int dataPortMax() { return dataPortMax; }
     public int idleTimeoutSeconds() { return idleTimeoutSeconds; }
-    /** JDBC URL PostgreSQL (jdbc:postgresql://host:port/db); migration chay khi server khoi dong. */
     public String dbUrl() { return dbUrl; }
     public String dbUser() { return dbUser; }
     public String dbPassword() { return dbPassword; }
-    /** Dia chi IP cong khai bao trong phan hoi PASV (can khi server nam sau NAT, vd Azure). null = dung dia chi cuc bo. */
     public String pasvAddress() { return pasvAddress; }
-    /** Keystore PKCS12 cho FTPS; null = tat TLS. */
     public Path tlsKeystore() { return tlsKeystore; }
     public String tlsKeystorePassword() { return tlsKeystorePassword; }
     public boolean tlsEnabled() { return tlsKeystore != null; }
-    /** true: tu choi moi lenh (tru vai lenh co ban) truoc AUTH TLS, va lenh du lieu truoc PROT P. */
     public boolean tlsRequired() { return tlsRequired; }
-    /** Tep nhat ky kiem toan (ngoai ban ghi trong DB). */
     public Path auditLog() { return auditLog; }
-    /** Lenh quet ma doc (tep tai len duoc them vao cuoi; exit 0 = sach, 1 = nhiem); rong = khong quet. */
     public List<String> scanCommand() { return scanCommand; }
-    /** true: tep chua quet xong (PENDING) cung khong duoc tai ve. */
     public boolean scanEnforce() { return scanEnforce; }
-    /** Cau hinh S3/SeaweedFS; null = luu tren dia cuc bo tai root.dir. */
     public S3Settings s3() { return s3; }
-    /** "host[:port]" cua clamd tu xa (quet INSTREAM, khong can ClamAV trong image); null = khong dung. */
     public String scanClamd() { return scanClamd; }
     public boolean s3Enabled() { return s3 != null; }
-    /**
-     * Kich thuoc toi da (byte) cua mot lan STOR/APPE khi scan.enforce=true (scan.max_bytes / FTP_SCAN_MAX_BYTES);
-     * 0 = khong gioi han. Khi scan.enforce=false luon tra 0.
-     */
     public long scanMaxBytes() { return scanEnforce ? scanMaxBytes : 0; }
-    /** Thu muc cach ly tep nhiem cho storage local (quarantine.dir / FTP_QUARANTINE); null = khong cach ly, xoa tep. */
     public Path quarantineDir() { return quarantineDir; }
-    /** Bucket cach ly tep nhiem khi dung S3 (s3.quarantine.bucket / FTP_S3_QUARANTINE_BUCKET, mac dinh &lt;bucket&gt;-quarantine). */
     public String s3QuarantineBucket() { return s3QuarantineBucket; }
-    /**
-     * Quet lai dinh ky (scan.rescan_days / FTP_SCAN_RESCAN_DAYS): moi 24 h quet lai tep PENDING va tep CLEAN quet lan cuoi
-     * qua so ngay nay, de bat ma doc ma luc tai len chu ky chua biet. 0 = tat. Chi chay khi co clamd.
-     */
     public int scanRescanDays() { return scanRescanDays; }
 
-    /**
-     * Doc va kiem tra tep cau hinh.
-     *
-     * @throws IllegalArgumentException tep khong ton tai, thieu khoa bat buoc, hoac cac khoa mau thuan nhau
-     */
     public static Config load(Path confFile) throws IOException {
         if (!Files.exists(confFile)) {
             throw new IllegalArgumentException("Config file not found: " + confFile);
@@ -143,7 +106,6 @@ public class Config {
         Path rootDir;
         S3Settings s3 = null;
         if (storage.equals("s3")) {
-            // thu muc goc "ao" trong bucket; khong co gi tren dia
             rootDir = Path.of("/");
             s3 = loadS3Settings(props);
         } else {
@@ -197,12 +159,10 @@ public class Config {
                 scanCommand, scanEnforce, s3, scanClamd, scanMaxBytes, quarantineDir, s3QuarantineBucket, scanRescanDays);
     }
 
-    /** scan.max_bytes: so nguyen &gt;= 0 (0 = khong gioi han). */
     private static long parseMaxBytes(String v) {
         return parseNonNegative("scan.max_bytes", v);
     }
 
-    /** So nguyen &gt;= 0 cho khoa {@code key}; sai thi IllegalArgumentException neu ro ten khoa. */
     private static long parseNonNegative(String key, String v) {
         try {
             long n = Long.parseLong(v.trim());
@@ -215,7 +175,6 @@ public class Config {
         }
     }
 
-    /** Doc cau hinh S3; endpoint va cap khoa la bat buoc, region/bucket/prefix co mac dinh. */
     private static S3Settings loadS3Settings(Properties props) {
         String endpoint = envOr("FTP_S3_ENDPOINT", optional(props, "s3.endpoint"));
         String accessKey = envOr("FTP_S3_ACCESS_KEY", optional(props, "s3.access.key"));
@@ -231,11 +190,6 @@ public class Config {
                 envOr("FTP_S3_PREFIX", props.getProperty("s3.prefix", "")).trim());
     }
 
-    /**
-     * Kiem tra cau hinh TLS: co keystore thi tep phai ton tai va co mat khau; tls.required ma khong co keystore la loi.
-     *
-     * @return duong dan keystore, hoac null neu tat TLS
-     */
     private static Path validateTls(String keystore, String keystorePassword, boolean tlsRequired) {
         if (keystore == null) {
             if (tlsRequired) {
@@ -253,13 +207,11 @@ public class Config {
         return tlsKeystore;
     }
 
-    /** Gia tri cua khoa, da trim; null neu khong co hoac rong. */
     private static String optional(Properties props, String key) {
         String v = props.getProperty(key);
         return (v == null || v.isBlank()) ? null : v.trim();
     }
 
-    /** Bien moi truong neu duoc dat va khong rong, nguoc lai dung gia tri tu tep cau hinh. */
     private static String envOr(String envName, String fallback) {
         String v = System.getenv(envName);
         return (v == null || v.isBlank()) ? fallback : v;

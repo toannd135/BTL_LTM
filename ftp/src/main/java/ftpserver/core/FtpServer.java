@@ -19,21 +19,15 @@ import ftpserver.tls.TlsSupport;
  * chay tren thread pool co dinh. {@link #start()} chan cho den khi {@link #stop()} duoc goi.
  */
 public class FtpServer {
-
-    /** So phien xu ly dong thoi toi da; ket noi vuot qua se cho trong hang doi cua pool. */
     private static final int MAX_CONCURRENT_SESSIONS = 20;
-    /** Thoi gian cho cac phien dang chay ket thuc khi tat server. */
     private static final int SHUTDOWN_GRACE_SECONDS = 5;
-
     private final Config config;
     private final UserManager userManager;
     private final PathResolver pathResolver;
     private final CommandRegistry registry;
     private final TlsSupport tls;
     private final AuditLog audit;
-
     private final Services services;
-
     private ServerSocket listener;
     private volatile boolean running;
     private ExecutorService pool;
@@ -64,8 +58,6 @@ public class FtpServer {
         while (running) {
             try {
                 Socket client = listener.accept();
-                // Tat Nagle tren kenh dieu khien: tra loi "226" gui ngay sau "150" se khong phai cho ACK tre (~40 ms)
-                // cua client, moi lan truyen tep nhanh hon ~40 ms. Socket TLS boc ngoai van giu tuy chon nay.
                 client.setTcpNoDelay(true);
                 ClientSession session = new ClientSession(client, registry, userManager, pathResolver, config, tls, audit, services);
                 pool.submit(session);
@@ -73,7 +65,6 @@ public class FtpServer {
                 if (running) {
                     System.err.println("accept() error: " + e.getMessage());
                 }
-                // running == false: stop() vua dong listener, day la loi thoat binh thuong
             }
         }
     }

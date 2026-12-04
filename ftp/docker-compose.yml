@@ -5,7 +5,7 @@ services:
     environment:
       POSTGRES_DB: ftpserver
       POSTGRES_USER: ftp
-      POSTGRES_PASSWORD: ${FTP_DB_PASSWORD:-ftp}
+      POSTGRES_PASSWORD: ${FTP_DB_PASSWORD:?FTP_DB_PASSWORD must be set in .env}
     volumes:
       - pg-data:/var/lib/postgresql/data
     healthcheck:
@@ -22,8 +22,8 @@ services:
     restart: unless-stopped
     command: server -dir=/data -s3 -s3.port=8333 -ip=seaweedfs
     environment:
-      AWS_ACCESS_KEY_ID: ${FTP_S3_ACCESS_KEY:-ftp-demo-key}
-      AWS_SECRET_ACCESS_KEY: ${FTP_S3_SECRET_KEY:-ftp-demo-secret-change-me}
+      AWS_ACCESS_KEY_ID: ${FTP_S3_ACCESS_KEY:?FTP_S3_ACCESS_KEY must be set in .env}
+      AWS_SECRET_ACCESS_KEY: ${FTP_S3_SECRET_KEY:?FTP_S3_SECRET_KEY must be set in .env}
     volumes:
       - seaweed-data:/data
     healthcheck:
@@ -48,21 +48,22 @@ services:
       FTP_STORAGE: s3          # "local": luu tren dia tai root.dir (can volume ftp-root)
       FTP_S3_ENDPOINT: http://seaweedfs:8333
       FTP_S3_BUCKET: ftp-files
-      FTP_S3_ACCESS_KEY: ${FTP_S3_ACCESS_KEY:-ftp-demo-key}
-      FTP_S3_SECRET_KEY: ${FTP_S3_SECRET_KEY:-ftp-demo-secret-change-me}
+      FTP_S3_ACCESS_KEY: ${FTP_S3_ACCESS_KEY:?FTP_S3_ACCESS_KEY must be set in .env}
+      FTP_S3_SECRET_KEY: ${FTP_S3_SECRET_KEY:?FTP_S3_SECRET_KEY must be set in .env}
       FTP_DB_URL: jdbc:postgresql://db:5432/ftpserver
       FTP_DB_USER: ftp
-      FTP_DB_PASSWORD: ${FTP_DB_PASSWORD:-ftp}
+      FTP_DB_PASSWORD: ${FTP_DB_PASSWORD:?FTP_DB_PASSWORD must be set in .env}
+      FTP_SEED_PASSWORD: ${FTP_SEED_PASSWORD:-}
+      FTP_TLS_KEYSTORE: /app/certs/ftps.p12
+      FTP_TLS_KEYSTORE_PASSWORD: ${FTP_TLS_KEYSTORE_PASSWORD:?FTP_TLS_KEYSTORE_PASSWORD must be set in .env}
       # FTP_SCAN_COMMAND: "clamscan --no-summary"   # can build voi --build-arg WITH_CLAMAV=1
       # FTP_SCAN_ENFORCE: "true"
-      # FTP_TLS_KEYSTORE: /app/certs/ftps.p12
-      # FTP_TLS_KEYSTORE_PASSWORD: ${FTP_TLS_KEYSTORE_PASSWORD}
     ports:
       - "2121:2121"
       - "50000-50100:50000-50100"
     volumes:
       - ftp-logs:/app/logs
-      # - ./certs:/app/certs:ro
+      - ./certs:/app/certs:ro
 
 volumes:
   pg-data:
