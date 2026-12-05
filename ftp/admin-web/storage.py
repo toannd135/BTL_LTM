@@ -206,3 +206,4 @@ def from_env(root: Path, quarantine: Path):
             os.environ.get("FTP_S3_REGION", "us-east-1"), os.environ.get("FTP_S3_QUARANTINE_BUCKET") or None)
     except KeyError as e:
         raise SystemExit(f"FTP_S3_ENDPOINT da dat nhung thieu bien moi truong {e}")
+

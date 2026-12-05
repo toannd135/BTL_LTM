@@ -81,3 +81,4 @@ def clamd_stale_days(max_age: int = 3) -> int | None:
         return age_days if age_days > max_age else None
     except Exception:
         return None
+

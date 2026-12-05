@@ -223,3 +223,4 @@ def files_bulk(request: Request, admin: str = Depends(require("scan:manage", "sc
         msg += f", {infected} tệp nhiễm đã tự động cách ly"
     flash(request, msg, "danger" if errors or infected else "success")
     return back(files_return(request))
+

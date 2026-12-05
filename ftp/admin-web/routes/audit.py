@@ -64,3 +64,4 @@ def audit_page(request: Request, event: str = "", user: str = "", result: str = 
                   m=m if rng == "month" else "", y=y if rng == "year" else "",
                   this_month=datetime.now(VN_TZ).strftime("%Y-%m"),
                   filtered=bool(event or user or result or ip or session or rng))
+

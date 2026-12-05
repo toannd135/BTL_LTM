@@ -53,3 +53,4 @@ def require(*needed: str):
             raise HTTPException(status_code=403, detail="Không đủ quyền: cần " + " hoặc ".join(needed))
         return name
     return dependency
+
