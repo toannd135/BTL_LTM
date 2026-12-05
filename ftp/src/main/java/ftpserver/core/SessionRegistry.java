@@ -18,14 +18,13 @@ import java.util.concurrent.TimeUnit;
 
 import ftpserver.db.Database;
 
+
 public class SessionRegistry {
 
     static final int HEARTBEAT_SECONDS = 5;
     static final int STALE_SECONDS = 60;
-
     private static final DateTimeFormatter TS =
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC);
-
     private final Database db;
     private final String serverId = UUID.randomUUID().toString();
     private final Map<String, ClientSession> live = new ConcurrentHashMap<>();
@@ -44,8 +43,9 @@ public class SessionRegistry {
     }
 
     public synchronized void start() {
-        purgeStale();
+        purgeStale(); // ngay khi khởi động sẽ xóa các phiên cũ quá hạn 60s
         if (heartbeat == null) {
+            // tao 1 luồng riêng de cap nhat last_seen va ngat cac phien bi yeu cau
             heartbeat = Executors.newSingleThreadScheduledExecutor(r -> {
                 Thread t = new Thread(r, "session-heartbeat");
                 t.setDaemon(true);

@@ -14,20 +14,17 @@ import ftpserver.config.Config;
 import ftpserver.fs.PathResolver;
 import ftpserver.tls.TlsSupport;
 
-public class FtpServer {
 
+public class FtpServer {
     private static final int MAX_CONCURRENT_SESSIONS = 20;
     private static final int SHUTDOWN_GRACE_SECONDS = 5;
-
     private final Config config;
     private final UserManager userManager;
     private final PathResolver pathResolver;
     private final CommandRegistry registry;
     private final TlsSupport tls;
     private final AuditLog audit;
-
     private final Services services;
-
     private ServerSocket listener;
     private volatile boolean running;
     private ExecutorService pool;

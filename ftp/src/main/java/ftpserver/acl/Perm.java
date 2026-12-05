@@ -1,7 +1,10 @@
 package ftpserver.acl;
 
+
 public enum Perm {
-    READ, DOWNLOAD, WRITE;
+    READ,
+    DOWNLOAD,
+    WRITE;
 
     public boolean covers(Perm need) {
         return ordinal() >= need.ordinal();

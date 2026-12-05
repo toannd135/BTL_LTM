@@ -4,7 +4,6 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class CommandRegistry {
-
     private final Map<String, CommandHandler> handlers = new HashMap<>();
 
     public void register(String commandName, CommandHandler handler) {

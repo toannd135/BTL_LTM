@@ -32,7 +32,7 @@ import ftpserver.tls.TlsSupport;
 
 public final class Main {
 
-    private static final String VERSION = "ftpserver 1.2";
+    private static final String VERSION = "ftpserver 1.0.0";
     private static final String DEFAULT_CONFIG_FILE = "ftpserver.conf";
     private static final int CLAMD_TIMEOUT_MS = 120_000;
     private static final long RESCAN_INITIAL_DELAY_MIN = 10;
@@ -80,7 +80,7 @@ public final class Main {
         try {
             return Config.load(confPath);
         } catch (IllegalArgumentException e) {
-            System.err.println("Cau hinh loi: " + e.getMessage());
+            System.err.println("Config Error: " + e.getMessage());
             System.exit(1);
             return null;
         }
@@ -151,11 +151,11 @@ public final class Main {
         }
         List<String> weak = SeedAccounts.harden(database, seedPassword);
         if (seedPassword != null) {
-            System.out.println("Seed accounts: mat khau mac dinh da duoc thay bang FTP_SEED_PASSWORD");
+            System.out.println("Seed accounts: default passwords have been replaced with FTP_SEED_PASSWORD.");
         }
         if (!weak.isEmpty()) {
-            System.err.println("CANH BAO: tai khoan " + weak + " con mat khau mac dinh. Dat FTP_SEED_PASSWORD (>= 8 ky tu) "
-                    + "hoac doi mat khau qua admin web truoc khi dua len moi truong that.");
+            System.err.println("WARNING: accounts " + weak + " are still using default passwords. Set FTP_SEED_PASSWORD (>= 8 characters) "
+                    + "or change passwords via the web admin before deploying to production.");
         }
     }
 }

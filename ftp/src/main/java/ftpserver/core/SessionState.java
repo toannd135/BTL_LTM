@@ -1,5 +1,6 @@
 package ftpserver.core;
 
+
 public enum SessionState {
     CONNECTED,
     WAIT_PASS,

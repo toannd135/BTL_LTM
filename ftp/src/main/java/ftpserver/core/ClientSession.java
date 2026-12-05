@@ -31,14 +31,15 @@ import ftpserver.fs.FileStore;
 import ftpserver.fs.PathResolver;
 import ftpserver.tls.TlsSupport;
 
+
 public class ClientSession implements Runnable {
+
 
     private static final Set<String> NOT_IMPLEMENTED = Set.of("ABOR");
     private static final Set<String> TLS_EXEMPT = Set.of("AUTH", "FEAT", "REIN", "QUIT", "NOOP", "SYST", "OPTS");
     private static final Set<String> DATA_COMMANDS = Set.of("LIST", "NLST", "RETR", "STOR", "APPE");
     private static final Set<String> REST_KEEP = Set.of("REST", "RETR", "STOR", "APPE", "PASV", "PORT", "TYPE");
     private static final AtomicLong COUNTER = new AtomicLong();
-
     private final String sessionId;
     private final Socket controlSocket;
     private Socket ioSocket;
@@ -56,10 +57,8 @@ public class ClientSession implements Runnable {
     private final SessionRegistry sessions;
     private RbacService.Grants grants;
     private final Set<Long> breakglassLogged = new HashSet<>();
-
     private BufferedReader reader;
     private PrintWriter writer;
-
     private SessionState state = SessionState.CONNECTED;
     private String pendingUsername;
     private User user;
@@ -302,13 +301,13 @@ public class ClientSession implements Runnable {
         }
     }
 
-
     public boolean tlsAvailable() { return tls != null; }
     public boolean isTlsActive() { return tlsActive; }
     public boolean isPbszDone() { return pbszDone; }
     public void setPbszDone(boolean v) { this.pbszDone = v; }
     public boolean isProtPrivate() { return protPrivate; }
     public void setProtPrivate(boolean v) { this.protPrivate = v; }
+
     public TlsSupport dataTls() { return protPrivate ? tls : null; }
 
     public long consumeRestartOffset() {
@@ -331,6 +330,7 @@ public class ClientSession implements Runnable {
 
     public RbacService rbac() { return rbac; }
     public ScanService scan() { return scan; }
+
     public FileStore store() { return store; }
     public AuditLog auditLog() { return audit; }
     public void setGrants(RbacService.Grants g) { this.grants = g; }
@@ -366,6 +366,7 @@ public class ClientSession implements Runnable {
                 && (grants.has(RbacService.FILE_MANAGE, key) || acl.allows(user, key, need))) {
             return true;
         }
+
         if (need == Perm.READ && grants != null && grants.hasDescendant(rbacPerm, key)) {
             return true;
         }
@@ -420,7 +421,6 @@ public class ClientSession implements Runnable {
         }
         return true;
     }
-
 
     public boolean isAuthenticated() {
         return state == SessionState.AUTHENTICATED

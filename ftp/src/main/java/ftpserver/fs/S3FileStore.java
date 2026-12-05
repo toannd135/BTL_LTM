@@ -152,7 +152,6 @@ public final class S3FileStore implements FileStore {
         return "s3 bucket=" + bucket + (prefix.isEmpty() ? "" : " prefix=" + prefix);
     }
 
-
     private String rel(Path p) {
         String slashed = p.normalize().toString().replace('\\', '/');
         return slashed.replaceAll("^/+|/+$", "");
@@ -187,7 +186,6 @@ public final class S3FileStore implements FileStore {
                 .bucket(bucket).prefix(dirPrefix).maxKeys(2).build());
         return response.contents().stream().anyMatch(o -> !o.key().equals(dirPrefix));
     }
-
 
     @Override
     public boolean isFile(Path p) {
@@ -271,7 +269,6 @@ public final class S3FileStore implements FileStore {
         } while (token != null);
         return entries;
     }
-
 
     @Override
     public void mkdir(Path dir) throws IOException {
@@ -363,7 +360,6 @@ public final class S3FileStore implements FileStore {
                 .destinationBucket(bucket).destinationKey(dstKey).build());
         s3.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(srcKey).build());
     }
-
 
     @Override
     public InputStream read(Path file, long offset) throws IOException {
