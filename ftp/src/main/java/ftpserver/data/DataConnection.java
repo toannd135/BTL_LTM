@@ -9,13 +9,6 @@ import java.net.Socket;
 
 import ftpserver.tls.TlsSupport;
 
-/**
- * Kenh du lieu FTP cua mot phien (tach rieng khoi kenh dieu khien).
- *
- * <p>Hai buoc: PASV/PORT chi chuan bi ({@link #openPassive} / {@link #setActiveTarget}), con ket noi TCP that
- * chi duoc tao trong {@link #establish} khi lenh LIST/RETR/STOR chay. Neu {@link #setTls} da duoc goi (PROT P),
- * socket duoc boc TLS truoc khi tra ve.
- */
 public class DataConnection {
 
     private DataMode mode = DataMode.NONE;

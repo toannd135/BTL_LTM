@@ -18,23 +18,13 @@ import java.util.concurrent.TimeUnit;
 
 import ftpserver.db.Database;
 
-/**
- * Bang ftp_sessions: cac phien FTP dang song cua tien trinh nay, de trang quan tri (tien trinh rieng,
- * dung chung CSDL) liet ke va yeu cau ngat phien (kill_requested=1).
- *
- * <p>Nhip tim moi {@value #HEARTBEAT_SECONDS}s cap nhat last_seen va ngat cac phien bi yeu cau.
- * Moi loi CSDL chi duoc ghi log: so dang ky hong khong bao gio lam hong phien FTP.
- */
+
 public class SessionRegistry {
 
     static final int HEARTBEAT_SECONDS = 5;
-    /** Dong co last_seen cu hon nguong nay luc khoi dong la rac do tien trinh truoc bi sap. */
     static final int STALE_SECONDS = 60;
-
-    /** ISO-8601 UTC co mili giay, do dai co dinh nen so sanh chuoi dung thu tu thoi gian. */
     private static final DateTimeFormatter TS =
             DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC);
-
     private final Database db;
     private final String serverId = UUID.randomUUID().toString();
     private final Map<String, ClientSession> live = new ConcurrentHashMap<>();
@@ -52,10 +42,10 @@ public class SessionRegistry {
         return TS.format(t);
     }
 
-    /** Xoa dong rac (last_seen qua cu) roi bat nhip tim chay nen. */
     public synchronized void start() {
-        purgeStale();
+        purgeStale(); // ngay khi khởi động sẽ xóa các phiên cũ quá hạn 60s
         if (heartbeat == null) {
+            // tao 1 luồng riêng de cap nhat last_seen va ngat cac phien bi yeu cau
             heartbeat = Executors.newSingleThreadScheduledExecutor(r -> {
                 Thread t = new Thread(r, "session-heartbeat");
                 t.setDaemon(true);
@@ -65,7 +55,6 @@ public class SessionRegistry {
         }
     }
 
-    /** Dung nhip tim va xoa moi dong cua tien trinh nay. */
     public synchronized void stop() {
         if (heartbeat != null) {
             heartbeat.shutdownNow();
@@ -78,7 +67,6 @@ public class SessionRegistry {
         exec("DELETE FROM ftp_sessions WHERE last_seen < ?", ts(Instant.now().minusSeconds(STALE_SECONDS)));
     }
 
-    /** Phien moi mo ket noi dieu khien. Xoa dong cung id truoc (rac tu lan chay truoc, vi ma S1, S2... lap lai). */
     public void register(ClientSession session, String ip) {
         live.put(session.sessionId(), session);
         String now = ts(Instant.now());
@@ -87,7 +75,6 @@ public class SessionRegistry {
                 + " VALUES (?,?,?,NULL,0,?,?,0)", session.sessionId(), serverId, ip, now, now);
     }
 
-    /** Dang nhap thanh cong (username) hoac REIN (null). */
     public void setUsername(String sessionId, String username) {
         exec("UPDATE ftp_sessions SET username=? WHERE id=? AND server_id=?", username, sessionId, serverId);
     }
@@ -101,14 +88,12 @@ public class SessionRegistry {
         exec("DELETE FROM ftp_sessions WHERE id=? AND server_id=?", sessionId, serverId);
     }
 
-    /** Mot nhip: cap nhat last_seen, roi ngat cac phien co kill_requested=1. Khong bao gio nem ngoai le. */
     void heartbeat() {
         try {
             exec("UPDATE ftp_sessions SET last_seen=? WHERE server_id=?", ts(Instant.now()), serverId);
             for (String id : killRequested()) {
                 ClientSession s = live.get(id);
                 if (s == null) {
-                    // phien da ket thuc nhung dong con sot lai
                     exec("DELETE FROM ftp_sessions WHERE id=? AND server_id=?", id, serverId);
                     continue;
                 }

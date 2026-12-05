@@ -1,10 +1,6 @@
 package ftpserver.core;
 
-/**
- * Hang so ma dap ung FTP theo RFC 959 muc 4.2.2 (va RFC 4217 cho 234/534).
- * Chu so dau: 1xx = dang xu ly, 2xx = thanh cong, 3xx = can them thong tin,
- * 4xx = loi tam thoi (thu lai duoc), 5xx = loi vinh vien.
- */
+
 public final class FtpReply {
     private FtpReply() {}
 

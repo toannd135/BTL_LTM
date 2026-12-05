@@ -16,33 +16,16 @@ import java.util.List;
 
 import ftpserver.db.Database;
 
-/**
- * Nhat ky kiem toan: mot dong/su kien, dang key=value, ghi noi tiep vao tep.
- * Gia tri duoc lam sach de nguoi dung khong chen duoc dong gia (log injection).
- * Neu co Database thi moi su kien cung duoc ghi vao bang audit_events (cho security_auditor truy van).
- *
- * <p>Dinh dang dong tep co dinh (cong cu ben ngoai doc theo):
- * {@code ts=<ISO> session=<id> ip=<ip> user=<user> event=<EVENT> result=OK|FAIL detail="<...>"}.
- * Goi boi {@code core.ClientSession} va cac handler trong {@code command}. Loi ghi DB chi in ra stderr, khong
- * lam hong thao tac FTP.
- */
 public class AuditLog {
 
     private final Path file;
-    /** null khi khong ghi tep. */
     private final PrintStream out;
-    /** null khi khong ghi DB. */
     private final Database db;
 
-    /** @param file null = khong ghi tep (dung cho test) */
     public AuditLog(Path file) throws IOException {
         this(file, null);
     }
 
-    /**
-     * @param file tep log noi tiep (tao thu muc cha neu thieu), hoac null
-     * @param db   CSDL de ghi audit_events, hoac null
-     */
     public AuditLog(Path file, Database db) throws IOException {
         this.file = file;
         this.db = db;
@@ -58,7 +41,6 @@ public class AuditLog {
         }
     }
 
-    /** AuditLog khong ghi gi ca (test, cong cu). */
     public static AuditLog disabled() {
         try {
             return new AuditLog(null);
@@ -67,11 +49,6 @@ public class AuditLog {
         }
     }
 
-    /**
-     * Ghi mot su kien vao tep (gia tri da lam sach) va vao audit_events (gia tri goc).
-     *
-     * @param event ten su kien viet hoa co dinh (vd LOGIN, UPLOAD), khong lam sach nen khong duoc lay tu input
-     */
     public synchronized void log(String sessionId, String ip, String user, String event, String detail, boolean ok) {
         Instant now = Instant.now();
         if (out != null) {
@@ -100,7 +77,6 @@ public class AuditLog {
         }
     }
 
-    /** N su kien gan nhat (moi nhat truoc), tuy chon loc theo user hoac su kien. */
     public List<String> recent(int limit, String user, String event) throws SQLException {
         List<String> lines = new ArrayList<>();
         if (db == null) {
@@ -133,12 +109,10 @@ public class AuditLog {
         return lines;
     }
 
-    /** Tep log dang ghi, hoac null. */
     public Path file() {
         return file;
     }
 
-    /** Chong log injection: bo xuong dong, doi '"' thanh '\''; rong/null -> "-". */
     private static String clean(String s) {
         if (s == null || s.isEmpty()) {
             return "-";

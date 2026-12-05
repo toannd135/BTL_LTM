@@ -14,10 +14,7 @@ import ftpserver.config.Config;
 import ftpserver.fs.PathResolver;
 import ftpserver.tls.TlsSupport;
 
-/**
- * Lang nghe cong dieu khien (control.port) va tao mot {@link ClientSession} cho moi ket noi,
- * chay tren thread pool co dinh. {@link #start()} chan cho den khi {@link #stop()} duoc goi.
- */
+
 public class FtpServer {
     private static final int MAX_CONCURRENT_SESSIONS = 20;
     private static final int SHUTDOWN_GRACE_SECONDS = 5;
@@ -43,7 +40,6 @@ public class FtpServer {
         this.services = services;
     }
 
-    /** Mo cong va vong lap accept(); chi tra ve sau khi {@link #stop()} dong listener. */
     public void start() throws IOException {
         pool = Executors.newFixedThreadPool(MAX_CONCURRENT_SESSIONS);
         listener = new ServerSocket(config.controlPort());
@@ -69,7 +65,6 @@ public class FtpServer {
         }
     }
 
-    /** Dong listener, cho cac phien dang chay toi da {@value #SHUTDOWN_GRACE_SECONDS}s roi ngat han. Goi tu shutdown hook. */
     public void stop() {
         running = false;
         try {

@@ -13,29 +13,9 @@ import java.util.Map;
 import ftpserver.auth.User;
 import ftpserver.db.Database;
 
-/**
- * Phan quyen theo tep/thu muc (bang file_owner, file_acl). Duong dan la duong dan ao tinh tu root.dir.
- * Chi xu ly ACL theo tep; viec vai tro nao duoc lam hanh dong gi (RBAC) va ngoai le file:manage/break-glass nam o ClientSession.
- * Quyen hieu luc cua mot user tren mot duong dan:
- * <ul>
- *   <li>tep khong co chu so huu (tep cu): WRITE (khong han che them);</li>
- *   <li>chu so huu tep hoac bat ky thu muc cha nao: WRITE (nhu Google Drive);</li>
- *   <li>con lai: muc cao nhat duoc cap tren tep hoac thu muc cha;</li>
- *   <li>khong co nhung duoc cap quyen tren mot muc ben trong: READ (chi thay va vao duoc thu muc de di toi muc da
- *       chia se, vd /home/toan khi toan chia se /home/toan/a.txt; danh sach van loc theo tung muc);</li>
- *   <li>khong co gi: null (khong thay, khong truy cap).</li>
- * </ul>
- * Tai khoan chi doc khong bao gio vuot qua DOWNLOAD. Loi CSDL khi kiem tra quyen = tu choi.
- *
- * <p>Bat bien: khoa trong file_owner/file_acl la duong dan ao dang "/a/b" tinh tu root.dir (ket qua
- * {@code PathResolver.toVirtualPath}), khong phai duong dan that tren dia hay tinh tu home cua user. Cac lenh
- * DELE/RMD/RNTO phai goi {@link #removeTree}/{@link #moveTree} de ban ghi di theo tep.
- */
+
 public class AclService {
-
-    /** Bang co cot path can cap nhat khi xoa/doi ten ca cay. */
     private static final String[] TREE_TABLES = {"file_owner", "file_acl"};
-
     private final Database db;
 
     public AclService(Database db) {
@@ -54,12 +34,10 @@ public class AclService {
         return ancestors;
     }
 
-    /** "?,?,..." cho menh de IN voi n tham so. */
     private static String marks(int n) {
         return String.join(",", Collections.nCopies(n, "?"));
     }
 
-    /** Chu so huu gan nhat; null neu tep khong thuoc quyen kiem soat nao. */
     public String ownerOf(String path) {
         try (Connection c = db.open()) {
             return ownerOf(c, path);

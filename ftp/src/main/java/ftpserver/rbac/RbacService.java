@@ -12,20 +12,8 @@ import java.util.Map;
 import ftpserver.auth.User;
 import ftpserver.db.Database;
 
-/**
- * Doc vai tro/quyen tu CSDL (roles, permissions, role_permissions, user_roles) va quan ly cap quyen dac biet (break-glass).
- * Quyen duoc nap mot lan luc dang nhap thanh {@link Grants}; kiem tra sau do hoan toan trong bo nho.
- *
- * <p>Scope la duong dan ao tinh tu root.dir ("/" = toan bo); scope "/a" bao "/a" va moi thu ben duoi, khong bao "/ab".
- * Break-glass: cap tam thoi (co han, co ly do, thu hoi duoc) quyen file:* tren mot scope, kiem tra truc tiep trong DB
- * moi lan ({@link #activeBreakglass}) nen het han/thu hoi co hieu luc ngay. Viec ket hop RBAC + ACL + break-glass
- * nam o {@code core.ClientSession}. Moi loi CSDL deu fail closed (khong cap quyen).
- */
 public class RbacService {
-
-    /** Quyen quan tri tep: vuot qua ACL theo tep trong scope. */
     public static final String FILE_MANAGE = "file:manage";
-    /** Moi quyen file:* (break-glass cap tat ca). */
     public static final String[] FILE_PERMS = {
         "file:list", "file:upload", "file:overwrite", "file:mkdir", "file:download", "file:rename", "file:delete",
         "file:share", "file:manage"
@@ -126,7 +114,6 @@ public class RbacService {
         scopes.computeIfAbsent(perm, k -> new ArrayList<>()).add(scope);
     }
 
-    /** Cac cap {role, scope} gan cho user trong user_roles. */
     private static List<String[]> userRoles(Connection c, String username) throws SQLException {
         List<String[]> roleScopes = new ArrayList<>();
         try (PreparedStatement ps = c.prepareStatement("SELECT role, scope FROM user_roles WHERE username = ?")) {
