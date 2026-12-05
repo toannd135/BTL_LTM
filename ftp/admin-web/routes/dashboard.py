@@ -1,4 +1,4 @@
-"""Trang tong quan (/) va o tim kiem nhanh (/search). Moi khoi tren dashboard chi hien khi nguoi xem co quyen."""
+
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, Request
@@ -13,13 +13,12 @@ from web import render, sql_like
 
 router = APIRouter()
 
-
 def _audit_section(period: dict | None, rng: str) -> dict:
-    """Cac khoi dua tren nhat ky (can quyen audit:view): bieu do, luu luong, dang nhap that bai, % so voi ky truoc."""
-    if period:  # chon Thang/Nam: ky truoc la thang/nam lien truoc
+
+    if period:
         since, until, prev_since = period["since"], period["until"], period["prev"]
         activity = stats.activity_calendar(period)
-    else:       # 24h/7d/30d: ky truoc la khoang dai bang the ngay truoc do
+    else:
         hours, bucket, _ = stats.RANGES[rng]
         since, until, prev_since = stats.since_iso(hours), "", stats.since_iso(hours * 2)
         activity = stats.activity_by_hour(hours, bucket)
@@ -31,7 +30,7 @@ def _audit_section(period: dict | None, rng: str) -> dict:
     prev_traffic = stats.traffic_since(prev_since, until=since)
 
     return {
-        "malware": read_audit(limit=5, event="MALWARE", since_hours=24),  # canh bao ma doc luon tinh 24h
+        "malware": read_audit(limit=5, event="MALWARE", since_hours=24),
         "rows": read_audit(limit=15),
         "failed_logins": failed_logins,
         "activity": activity,
@@ -44,20 +43,18 @@ def _audit_section(period: dict | None, rng: str) -> dict:
         },
     }
 
-
 @router.get("/")
 def dashboard(request: Request, range: str = "24h", m: str = "", y: str = "", admin: str = Depends(require())):
     perms = set(request.session["perms"])
     years = stats.data_years()
 
-    # Chon khoang thoi gian: Thang/Nam (period khac None) hoac 24h/7d/30d; tham so sai thi ve 24h
     period = stats.calendar_period(range, m, y, years)
     rng = range if period or range in stats.RANGES else "24h"
     range_label = period["label"] if period else stats.RANGES[rng][2]
     now_vn = datetime.now(stats.VN_TZ)
 
     ctx = {
-        # mac dinh: khoi nao khong co quyen thi de trong
+
         "users": None, "files": None, "storage": None, "alerts": None, "intake": None,
         "rows": [], "failed_logins": 0, "activity": None, "traffic": None, "fail_ips": [], "malware": [], "trends": {},
         "clamd_stale": clamd_stale_days(),
@@ -80,10 +77,9 @@ def dashboard(request: Request, range: str = "24h", m: str = "", y: str = "", ad
 
     return render(request, "dashboard.html", **ctx)
 
-
 @router.get("/search")
 def search(request: Request, q: str = "", admin: str = Depends(require())):
-    """Tim nhanh tren thanh tren cung: tai khoan, tep, IP/nguoi dung trong nhat ky (theo quyen cua nguoi xem)."""
+
     perms = set(request.session["perms"])
     q = q.strip()[:120]
     results = {"users": [], "files": [], "audit": []}

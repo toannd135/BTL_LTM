@@ -48,7 +48,6 @@
     resultEl.textContent = msg;
   }
 
-  // "1 giờ 5 phút", "3 phút 12 giây"...
   function duration(fromIso) {
     var s = Math.max(0, Math.floor((Date.now() - new Date(fromIso)) / 1000));
     var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
@@ -59,7 +58,6 @@
 
   function cell(tr, text, cls) { var td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; tr.appendChild(td); return td; }
 
-  // Ve lai bang. Dung textContent (khong dung innerHTML) de ten tai khoan/IP khong the chen ma HTML.
   function render() {
     tbody.textContent = '';
     countEl.textContent = sessions.length;
@@ -69,7 +67,7 @@
     }
     sessions.forEach(function (s) {
       var key = s.server_id + '/' + s.id, tr = document.createElement('tr');
-      if (known && !known.has(key)) tr.classList.add('is-new');   // phien vua xuat hien: to sang mot luc
+      if (known && !known.has(key)) tr.classList.add('is-new');
       if (s.killing) tr.classList.add('is-killing');
       var code = document.createElement('code'); code.textContent = s.id; cell(tr, '').appendChild(code);
       cell(tr, s.username || '(chưa đăng nhập)', s.username ? '' : 'text-muted');
@@ -86,7 +84,7 @@
         btn.addEventListener('click', function () {
           if (!confirm('Ngắt phiên ' + s.id + ' của ' + (s.username || 'người chưa đăng nhập') + ' (' + s.ip + ')?')) return;
           btn.disabled = true; btn.textContent = 'Đang ngắt…';
-          ws.send(JSON.stringify({ type: 'kill', id: s.id, server_id: s.server_id }));   // gui lenh LEN server
+          ws.send(JSON.stringify({ type: 'kill', id: s.id, server_id: s.server_id }));
         });
         td.appendChild(btn);
       }
@@ -96,7 +94,7 @@
   }
 
   function connect() {
-    var proto = location.protocol === 'https:' ? 'wss:' : 'ws:';   // trang HTTPS thi WebSocket cung phai ma hoa
+    var proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
     ws = new WebSocket(proto + '//' + location.host + '/ws/sessions');
     ws.onopen = function () { retry = 0; setLive('ok', 'Trực tiếp'); };
     ws.onmessage = function (e) {
@@ -106,14 +104,13 @@
     };
     ws.onclose = function (e) {
       if (e.code === 1008) { setLive('down', 'Mất quyền xem hoặc phiên đăng nhập đã hết — tải lại trang'); return; }
-      // Mat mang / server khoi dong lai: thu lai sau 1, 2, 4, 8, 15 giay
+
       var wait = Math.min(15, Math.pow(2, retry++));
       setLive('warn', 'Mất kết nối, thử lại sau ' + wait + ' giây…');
       setTimeout(connect, wait * 1000);
     };
   }
 
-  // Cot "Thoi luong" tu tang moi giay ngay tren trinh duyet, khong can server gui
   setInterval(function () {
     document.querySelectorAll('.js-duration').forEach(function (td) { td.textContent = duration(td.dataset.from); });
   }, 1000);

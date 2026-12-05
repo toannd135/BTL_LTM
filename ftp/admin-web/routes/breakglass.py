@@ -1,5 +1,4 @@
-"""Break-glass: cap quyen truy cap tep khan cap, co thoi han va bat buoc co ly do.
-Cung luat voi lenh FTP 'SITE BREAKGLASS GRANT': 1..480 phut, ly do toi thieu 5 ky tu, khong tu cap cho chinh minh."""
+
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Form, Request
@@ -13,7 +12,6 @@ from web import back, flash, render, to_int
 
 router = APIRouter()
 
-
 @router.get("/breakglass")
 def breakglass_page(request: Request, admin: str = Depends(require("breakglass:grant"))):
     with db() as c:
@@ -22,7 +20,6 @@ def breakglass_page(request: Request, admin: str = Depends(require("breakglass:g
         users = [r[0] for r in c.execute("SELECT username FROM users WHERE enabled=1 ORDER BY username")]
     return render(request, "breakglass.html", grants=active_grants, users=users,
                   max_minutes=config.BREAKGLASS_MAX_MINUTES)
-
 
 @router.post("/breakglass")
 def breakglass_grant(request: Request, admin: str = Depends(require("breakglass:grant")), username: str = Form(...),
@@ -57,7 +54,6 @@ def breakglass_grant(request: Request, admin: str = Depends(require("breakglass:
     audit(admin, "BREAKGLASS_GRANT", f"#{grant_id} user={username} scope={scope} minutes={minutes} reason={reason}")
     flash(request, f"Break-glass #{grant_id}: {username} co quyen tep tai {scope} trong {minutes} phut")
     return back("/breakglass")
-
 
 @router.post("/breakglass/{grant_id}/revoke")
 def breakglass_revoke(grant_id: int, request: Request, admin: str = Depends(require("breakglass:grant")),
