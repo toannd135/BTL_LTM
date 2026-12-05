@@ -7,7 +7,6 @@ import javafx.scene.Node;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.SVGPath;
 
-/** Biểu tượng vẽ bằng SVG (không phụ thuộc font emoji): thư mục và file tô màu theo loại. */
 final class FileIcons {
 
     private static final String FOLDER = "M1 3 h5 l2 2 h7 v9 h-14 z";
@@ -31,7 +30,6 @@ final class FileIcons {
 
     private FileIcons() {}
 
-    /** Icon cho một dòng bảng: thư mục màu vàng, tệp tô màu theo phần mở rộng. */
     static Node create(String name, boolean directory) {
         SVGPath icon = new SVGPath();
         icon.setContent(directory ? FOLDER : FILE);
@@ -61,7 +59,6 @@ final class FileIcons {
         return OTHER_COLOR;
     }
 
-    /** Cột "Loại" kiểu Nautilus: "Thư mục", "Ảnh (PNG)", "Tệp nén (ZIP)"... */
     static String typeName(String name, boolean directory) {
         if (directory) {
             return name.equals("..") ? "" : "Thư mục";

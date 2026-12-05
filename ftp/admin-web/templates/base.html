@@ -9,7 +9,6 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
   <link rel="stylesheet" href="/static/app.css">
   <style>
-    /* Nut "Thao tac" dang <details>: an tam giac mac dinh, mo ra ngay ben duoi (khong can JS) */
     .user-actions>summary{list-style:none}
     .user-actions>summary::-webkit-details-marker{display:none}
   </style>
@@ -27,7 +26,6 @@
 {% set pages = {'/': 'Dashboard', '/users': 'Người dùng', '/files': 'Tệp tin', '/audit': 'Nhật ký', '/breakglass': 'Break-glass', '/sessions': 'Phiên FTP', '/search': 'Tìm kiếm'} %}
 {% macro navlink(href, label, icon) %}{% set on = cur == href or (href != '/' and cur.startswith(href ~ '/')) %}<li><a class="{{ 'active' if on }}" href="{{ href }}" title="{{ label }}"{% if on %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ icons[icon] | safe }}</svg><span class="lbl">{{ label }}</span></a></li>{% endmacro %}
 <script>
-  // Ap dung do rong / che do thu gon da luu truoc khi ve trang (tranh nhay giao dien)
   try { var sw = localStorage.getItem('sideWidth'); if (sw) document.body.style.setProperty('--side-w', sw + 'px');
         if (localStorage.getItem('sideMini') === '1') document.body.classList.add('side-mini'); } catch (e) {}
 </script>
@@ -105,7 +103,6 @@
   {% block content %}{% endblock %}
 </main>
 <script>
-  // Hien thoi gian theo mui gio cua may dang xem (log luu UTC)
   (function () {
     var p = function (n) { return String(n).padStart(2, '0'); };
     window.fmtLocal = function (d) {
@@ -116,7 +113,6 @@
       var d = new Date(el.getAttribute('datetime'));
       if (!isNaN(d)) { el.textContent = window.fmtLocal(d); el.title = 'Múi giờ: ' + tz; }
     });
-    // "/" de nhay vao o tim kiem; dong menu khi bam ra ngoai
     var qs = document.getElementById('quickSearch');
     var mac = /Mac|iPhone|iPad/.test(navigator.platform), kbd = document.getElementById('searchKbd');
     if (kbd && mac) kbd.textContent = '⌘K';
@@ -130,7 +126,6 @@
     document.addEventListener('click', function (e) {
       document.querySelectorAll('details.menu[open]').forEach(function (m) { if (!m.contains(e.target)) m.removeAttribute('open'); });
     });
-    // Sidebar: nut thu gon + keo mep phai de doi do rong (180-360px; keo hep hon 120px thi tu thu gon)
     var body = document.body, store = function (k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
     var miniBtn = document.getElementById('sideMiniBtn'), grip = document.getElementById('sideResizer');
     var setMini = function (on) { body.classList.toggle('side-mini', on); store('sideMini', on ? '1' : null);
@@ -154,3 +149,4 @@
 </script>
 </body>
 </html>
+

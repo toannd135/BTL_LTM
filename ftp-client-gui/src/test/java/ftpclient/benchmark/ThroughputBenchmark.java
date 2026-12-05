@@ -17,18 +17,6 @@ import ftpclient.net.FtpSession;
 import ftpclient.net.RemoteSession;
 import ftpclient.net.TransferQueue;
 
-/**
- * BENCHMARK 2 — Thông lượng (throughput) của hàng đợi truyền.
- *
- * <ol>
- *   <li><b>Tệp lớn</b>: tải về một tệp lớn không giới hạn băng thông, gọi thẳng FtpSession so với qua TransferQueue
- *       — hàng đợi không được làm chậm việc truyền (chênh lệch nên dưới ~10%).</li>
- *   <li><b>Nhiều tệp nhỏ</b>: tải lên N tệp nhỏ qua hàng đợi — đo số tệp/giây và chi phí mỗi tệp; chi phí này chủ yếu
- *       là số vòng khứ hồi (PASV + STOR + 226), nên tăng bench.rttMs sẽ thấy rõ ảnh hưởng của độ trễ mạng.</li>
- * </ol>
- *
- * <p>Tham số (-D...): bench.bigMB (mặc định 128), bench.smallCount (200), bench.smallKB (4), bench.rttMs (0).
- */
 @Tag("benchmark")
 class ThroughputBenchmark {
 
@@ -56,9 +44,7 @@ class ThroughputBenchmark {
             List<String[]> rows = new ArrayList<>();
             rows.add(new String[] {"kich_ban", "so_tep", "tong_MB", "thoi_gian_ms", "MB_per_s", "tep_per_s", "ms_moi_tep"});
 
-            // ---- 1a. tệp lớn, gọi thẳng FtpSession (mốc so sánh) ----
             RemoteSession direct = login(server);
-            // khởi động (warm-up): cho JIT biên dịch xong vòng chép dữ liệu, tránh lượt đo đầu tiên bị chậm oan
             for (int i = 0; i < 3; i++) {
                 direct.download("big.bin", tmp.resolve("warm.bin"), bigBytes, (d, t) -> { });
                 Files.delete(tmp.resolve("warm.bin"));
@@ -72,7 +58,6 @@ class ThroughputBenchmark {
             rows.add(new String[] {"tep-lon-truc-tiep", "1", String.valueOf(bigBytes >> 20), BenchStats.fmt(directMs),
                     BenchStats.fmt(mbps(bigBytes, directMs)), "-", "-"});
 
-            // ---- 1b. tệp lớn qua TransferQueue ----
             TransferQueue queue = new TransferQueue(() -> login(server), j -> { });
             try {
                 TransferQueue.Job job = queue.download("/", "big.bin", tmp.resolve("queue.bin"), bigBytes);
@@ -83,7 +68,6 @@ class ThroughputBenchmark {
                 rows.add(new String[] {"tep-lon-qua-hang-doi", "1", String.valueOf(bigBytes >> 20), BenchStats.fmt(queueMs),
                         BenchStats.fmt(mbps(bigBytes, queueMs)), "-", "-"});
 
-                // ---- 2. nhiều tệp nhỏ qua TransferQueue ----
                 Path dir = Files.createDirectories(tmp.resolve("small"));
                 List<Path> srcs = new ArrayList<>();
                 for (int i = 0; i < smallCount; i++) {

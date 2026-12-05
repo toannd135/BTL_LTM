@@ -20,31 +20,26 @@ def raw_line(sock):
         buf += sock.recv(1)
     return buf.decode()
 
-# --- 1. login ---
 ftp = ftplib.FTP()
 ftp.connect(HOST, PORT, timeout=5)
 resp = ftp.login("admin", "admin")
 check("login admin/admin -> 230", resp.startswith("230"))
 
-# --- 2. PWD ---
 pwd = ftp.pwd()
 check("PWD returns /", pwd == "/")
 
-# --- 3. MKD + CWD + PWD ---
 ftp.mkd("uploads")
 ftp.cwd("uploads")
 check("CWD into uploads", ftp.pwd() == "/uploads")
 ftp.cwd("..")
 check("CWD .. back to /", ftp.pwd() == "/")
 
-# --- 4. LIST (passive) ---
 entries = []
 ftp.retrlines("LIST", entries.append)
 names = [e.split()[-1] for e in entries]
 check("LIST contains readme.txt and uploads", "readme.txt" in names and "uploads" in names)
 
-# --- 5. STOR then RETR, compare MD5 ---
-payload = os.urandom(200_000)  # ~200 KB random binary
+payload = os.urandom(200_000)
 ftp.storbinary("STOR test_upload.bin", io.BytesIO(payload))
 
 buf = io.BytesIO()
@@ -52,30 +47,25 @@ ftp.retrbinary("RETR test_upload.bin", buf.write)
 check("RETR matches uploaded MD5",
       hashlib.md5(buf.getvalue()).hexdigest() == hashlib.md5(payload).hexdigest())
 
-# check no leftover .part file
 entries2 = []
 ftp.retrlines("LIST", entries2.append)
 names2 = [e.split()[-1] for e in entries2]
 check("no leftover .part file after STOR", not any(".part-" in n for n in names2))
 
-# --- 6. DELE ---
 ftp.delete("test_upload.bin")
 names3 = [e.split()[-1] for e in ftp.nlst()]
 check("DELE removed test_upload.bin", "test_upload.bin" not in names3)
 
-# --- 7. RMD ---
 ftp.rmd("uploads")
 names4 = ftp.nlst()
 check("RMD removed uploads", "uploads" not in names4)
 
-# --- 8. RETR nonexistent -> 550 ---
 try:
     ftp.retrbinary("RETR nope.bin", lambda d: None)
     check("RETR nonexistent raises error_perm 550", False)
 except ftplib.error_perm as e:
     check("RETR nonexistent raises error_perm 550", str(e).startswith("550"))
 
-# --- 9. path traversal blocked ---
 try:
     ftp.cwd("../../../etc")
     check("CWD path traversal blocked (550)", False)
@@ -84,7 +74,6 @@ except ftplib.error_perm as e:
 
 ftp.quit()
 
-# --- 10. anonymous read-only enforcement ---
 ftp2 = ftplib.FTP()
 ftp2.connect(HOST, PORT, timeout=5)
 resp = ftp2.login("anonymous", "test@test.com")
@@ -96,7 +85,6 @@ except ftplib.error_perm as e:
     check("anonymous MKD rejected (550)", str(e).startswith("550"))
 ftp2.quit()
 
-# --- 11. wrong password sequence via raw socket (503 / 530 / 421) ---
 s = socket.create_connection((HOST, PORT), timeout=5)
 check("220 greeting", raw_line(s).startswith("220"))
 s.sendall(b"PASS x\r\n")
@@ -117,7 +105,6 @@ closed = s.recv(1) == b""
 check("socket closed after 3rd failure", closed)
 s.close()
 
-# --- 12. unknown command / not implemented ---
 s = socket.create_connection((HOST, PORT), timeout=5)
 raw_line(s)
 s.sendall(b"XYZZY\r\n")

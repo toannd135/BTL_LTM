@@ -17,34 +17,18 @@ import ftpserver.core.ClientSession;
 import ftpserver.fs.FileStore;
 import ftpserver.fs.FileStore.FileInfo;
 
-/** Dung chung cho ListCommandHandler va NlstCommandHandler. */
 final class ListingFormatter {
 
-    /** Ngay sua doi trong dong LIST dang dai, kieu "ls -l". */
     private static final String LIST_DATE_PATTERN = "MMM dd HH:mm";
     private static final String DIR_PERMISSIONS = "drwxr-xr-x";
     private static final String FILE_PERMISSIONS = "-rw-r--r--";
-    /** Hien thi khi tep chua co chu so huu trong bang file_owner. */
     private static final String NO_OWNER = "-";
 
     private ListingFormatter() {}
 
-    /**
-     * Ghi danh sach muc trong {@code dir} (sap theo ten, ket thuc moi dong bang CRLF, ma US-ASCII)
-     * ra kenh du lieu roi dong stream.
-     *
-     * @param longFormat true: dong kieu "ls -l" (LIST); false: chi ten (NLST)
-     * @param visible    loc cac muc user duoc phep thay
-     * @param ownerOf    tra ten chu so huu cua mot duong dan (co the null), chi dung khi longFormat
-     */
-    /**
-     * Thu muc can liet ke cho LIST/NLST: tham so la duong dan (tuyet doi hoac tuong doi) thi dung no,
-     * khong co tham so hoac chi la co kieu "-la" thi dung thu muc hien tai.
-     * Tra null neu duong dan ra ngoai thu muc goc, khong phai thu muc, hoac user khong co quyen READ.
-     */
     static Path targetDir(ClientSession session, String arg) {
         String path = arg == null ? "" : arg.trim();
-        if (path.startsWith("-")) { // bo co kieu ls (-a, -la ...), giu phan duong dan phia sau neu co
+        if (path.startsWith("-")) {
             int space = path.indexOf(' ');
             path = space < 0 ? "" : path.substring(space + 1).trim();
         }
@@ -77,7 +61,6 @@ final class ListingFormatter {
         }
     }
 
-    /** Ten chu so huu that (tu bang file_owner); "-" neu chua co. Bo khoang trang de client tach cot khong lech. */
     private static String ownerName(Function<Path, String> ownerOf, Path path) {
         String owner = ownerOf == null ? null : ownerOf.apply(path);
         return owner == null || owner.isBlank() ? NO_OWNER : owner.replaceAll("\\s+", "_");

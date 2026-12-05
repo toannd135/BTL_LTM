@@ -101,4 +101,3 @@ mvn javafx:run
 - [`ftp/admin-web/README.md`](ftp/admin-web/README.md): cấu hình, quyền và cách chạy trang quản trị.
 - [`docs/BAO-MAT-VA-HIEU-NANG.md`](docs/BAO-MAT-VA-HIEU-NANG.md): ghi chú bảo mật và hiệu năng.
 - [`docs/THIET-KE-AZURE.md`](docs/THIET-KE-AZURE.md), [`docs/TRIEN-KHAI-AZURE.md`](docs/TRIEN-KHAI-AZURE.md): thiết kế và triển khai trên Azure.
-

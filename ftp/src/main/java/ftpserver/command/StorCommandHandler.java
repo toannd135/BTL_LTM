@@ -14,28 +14,13 @@ import ftpserver.core.SessionState;
 import ftpserver.fs.FileStore;
 import ftpserver.scan.ClamdClient;
 
-/**
- * STOR / APPE &lt;tep&gt;: nhan tep tu client qua kenh du lieu.
- *
- * <p>Upload thuong ghi vao vung dem (tep tam / vung spool) roi commit nguyen tu vao FileStore (huy giua chung thi
- * khong de lai gi). REST n + STOR ghi tiep tu offset n cua tep co san; APPE noi them vao cuoi tep. Hai che do nay
- * ghi truc tiep vao tep dich de co the tiep tuc sau khi bi ngat.
- *
- * <p>Can dang nhap, tai khoan co quyen ghi, quyen WRITE tren tep (ghi de) hoac thu muc cha (tep moi), va da
- * PASV/PORT. Tra loi: 150 roi 226; 501 neu thieu tham so; 553 neu ten khong hop le; 550 neu khong du quyen,
- * thu muc cha khong ton tai, dich la thu muc, offset REST sai hoac phat hien ma doc; 425 neu chua PASV/PORT;
- * 426 neu kenh du lieu loi; 451 neu khong luu duoc; 552 neu vuot scan.max_bytes (chi khi scan.enforce=true,
- * du lieu da nhan bi bo, ke ca voi APPE/REST).
- */
 public final class StorCommandHandler implements CommandHandler {
 
-    /** Thoi gian cho client ket noi kenh du lieu (ms). */
     private static final int DATA_CONNECT_TIMEOUT_MS = 10_000;
     private static final int BUFFER_SIZE = 8192;
 
     private final boolean append;
 
-    /** @param append true: lenh APPE (noi vao cuoi tep); false: lenh STOR */
     public StorCommandHandler(boolean append) {
         this.append = append;
     }
@@ -82,12 +67,6 @@ public final class StorCommandHandler implements CommandHandler {
         receiveAndStore(session, store, target, isNew, offset);
     }
 
-    /**
-     * Tao tep moi can file:upload + WRITE tren thu muc chua no (va thu muc do phai ton tai); ghi de tep co san
-     * (ke ca APPE va tai tiep REST) can file:overwrite + WRITE tren chinh tep.
-     *
-     * @return false neu da tra loi 550 cho client
-     */
     private static boolean checkWriteAccess(ClientSession session, FileStore store, Path target, boolean isNew,
                                             String cmd, String arg) {
         if (!isNew && !session.canOverwrite(target)) {
@@ -109,10 +88,6 @@ public final class StorCommandHandler implements CommandHandler {
         return true;
     }
 
-    /**
-     * Tra 150, nhan du lieu tu kenh du lieu, quet ma doc (truoc va/hoac sau commit), commit vao kho,
-     * ghi chu so huu cho tep moi, roi tra 226 kem audit UPLOAD.
-     */
     private void receiveAndStore(ClientSession session, FileStore store, Path target, boolean isNew, long offset) {
         boolean direct = append || offset > 0;
         session.reply(FtpReply.FILE_STATUS_OK_OPENING, "About to open data connection");
@@ -131,7 +106,7 @@ public final class StorCommandHandler implements CommandHandler {
             while ((bytesRead = in.read(buffer)) != -1) {
                 received += bytesRead;
                 if (maxBytes > 0 && received > maxBytes) {
-                    tooLarge = true; // dung doc; dong kenh du lieu ben duoi lam client ngung gui
+                    tooLarge = true;
                     break;
                 }
                 out.write(buffer, 0, bytesRead);
@@ -139,7 +114,6 @@ public final class StorCommandHandler implements CommandHandler {
             out.flush();
         } catch (IOException | RuntimeException e) {
             transferOk = false;
-            // ghi lai loi goc: khong co dong nay thi chi thay "426 Transfer aborted" ma khong biet vi sao
             System.err.println("[" + session.sessionId() + "] STOR receive failed after " + received + " bytes: " + e);
         } finally {
             session.getDataConnection().close();
@@ -166,7 +140,6 @@ public final class StorCommandHandler implements CommandHandler {
 
         ClamdClient.Result prescanResult = null;
         if (!direct && session.scan().canPrescan()) {
-            // quet ban ghi tam TRUOC khi commit: tep nhiem khong bao gio vao kho, tep cu (neu ghi de) con nguyen
             prescanResult = prescan(session, upload);
             if (prescanResult != null && prescanResult.verdict() == ClamdClient.Verdict.INFECTED) {
                 upload.abort();
@@ -191,7 +164,6 @@ public final class StorCommandHandler implements CommandHandler {
             return;
         }
         if (isNew) {
-            // nguoi tai len la chu so huu: mac dinh chi minh ho (va admin) truy cap, cho den khi SITE SHARE
             session.acl().recordOwner(session.aclPath(target), session.getUser().name());
         }
         session.reply(FtpReply.CLOSING_DATA_CONN, "Closing data connection");
@@ -199,7 +171,6 @@ public final class StorCommandHandler implements CommandHandler {
                 + (append ? " mode=append" : offset > 0 ? " mode=resume@" + offset : ""), true);
     }
 
-    /** Ket thuc ban ghi khi truyen bi ngat: APPE / REST giu phan da ghi de con tiep tuc duoc, STOR thuong thi huy. */
     private static void finishInterrupted(FileStore.Upload upload, boolean direct) {
         if (direct) {
             try {
@@ -212,7 +183,6 @@ public final class StorCommandHandler implements CommandHandler {
         }
     }
 
-    /** Quet ban ghi tam; null neu khong doc lai duoc (khi do se quet sau commit nhu cu). */
     private static ClamdClient.Result prescan(ClientSession session, FileStore.Upload upload) {
         try {
             return session.scan().prescan(upload.reopen());
@@ -221,11 +191,6 @@ public final class StorCommandHandler implements CommandHandler {
         }
     }
 
-    /**
-     * Ghi nhan ket qua quet truoc neu tep sach, nguoc lai quet ngay sau commit.
-     *
-     * @return ten ma doc neu phat hien (tep da bi xoa), null neu tep sach
-     */
     private static String scanAfterCommit(ClientSession session, FileStore store, Path target,
                                           ClamdClient.Result prescanResult) {
         if (prescanResult != null && prescanResult.verdict() == ClamdClient.Verdict.CLEAN) {

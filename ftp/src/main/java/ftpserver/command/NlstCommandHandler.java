@@ -10,16 +10,8 @@ import ftpserver.core.CommandHandler;
 import ftpserver.core.FtpReply;
 import ftpserver.core.SessionState;
 
-/**
- * NLST: gui danh sach ten (moi dong mot ten) cua thu muc hien tai qua kenh du lieu.
- *
- * <p>Can dang nhap, quyen READ tren thu muc hien tai va da PASV/PORT; chi liet ke muc user duoc xem.
- * Tham so la duong dan thu muc can liet ke (bo qua co kieu "-la"); khong co thi dung thu muc hien tai. Tra loi: 150 roi 226; 425 neu chua PASV/PORT; 550 neu khong du quyen;
- * 426 neu kenh du lieu loi.
- */
 public final class NlstCommandHandler implements CommandHandler {
 
-    /** Thoi gian cho client ket noi kenh du lieu (ms). */
     private static final int DATA_CONNECT_TIMEOUT_MS = 10_000;
 
     @Override public boolean requiresAuth()  { return true; }

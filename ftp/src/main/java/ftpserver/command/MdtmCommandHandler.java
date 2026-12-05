@@ -10,12 +10,6 @@ import java.nio.file.Path;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 
-/**
- * MDTM &lt;tep&gt; (RFC 3659): thoi diem sua doi cuoi cua tep, dang YYYYMMDDhhmmss theo UTC.
- *
- * <p>Can dang nhap va quyen READ tren tep. Tra loi: 213 kem thoi diem; 501 neu thieu tham so;
- * 550 neu khong phai tep thuong, khong du quyen hoac khong doc duoc.
- */
 public final class MdtmCommandHandler implements CommandHandler {
 
     private static final DateTimeFormatter TIMESTAMP_FORMAT =

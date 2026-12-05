@@ -45,7 +45,7 @@
 (function () {
   var f = document.getElementById('auditFilter');
   var pad = function (n) { return (n < 10 ? '0' : '') + n; };
-  function toLocal(iso) { // UTC 'YYYY-MM-DDTHH:MM[:SS]' -> gia tri datetime-local theo gio may
+  function toLocal(iso) {
     if (!iso) return ''; var d = new Date(iso.slice(0, 19) + 'Z'); if (isNaN(d)) return '';
     return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes());
   }
@@ -73,7 +73,6 @@
     var rg = document.getElementById('rangeInput').value;
     if (rg !== 'month') document.getElementById('monthInput').value = '';
     if (rg !== 'year') document.getElementById('yearInput').value = '';
-    // khong gui tham so rong cho URL gon
     f.querySelectorAll('input[name], select[name]').forEach(function (el) { el.disabled = !el.value; });
   });
   ['monthInput', 'yearInput'].forEach(function (id) { document.getElementById(id).addEventListener('change', function () { if (this.value) f.requestSubmit(); }); });
@@ -81,3 +80,4 @@
 })();
 </script>
 {% endblock %}
+

@@ -1,8 +1,3 @@
-"""Noi luu tru tep cho admin-web: dia cuc bo (mac dinh) hoac SeaweedFS/S3 (khi dat FTP_S3_ENDPOINT).
-
-Cung mot "rel" (duong dan tuong doi tu goc, vd "sv/bao_cao.pdf") nhu bang files. Cach ly tep: local -> thu muc QUARANTINE,
-S3 -> bucket rieng (khong thuoc cay thu muc FTP nen nguoi dung khong thay).
-"""
 from __future__ import annotations
 
 import hashlib
@@ -19,7 +14,6 @@ class StorageError(Exception):
 
 
 def _s3err(fn):
-    """Doi loi botocore (tep bi xoa giua chung, mang...) thanh StorageError de giao dien bao loi ro thay vi 500."""
     import functools
 
     @functools.wraps(fn)
@@ -131,7 +125,7 @@ class S3Storage:
             for o in page.get("Contents", []):
                 key = o["Key"]
                 if key.endswith("/") or ".part-" in key.rsplit("/", 1)[-1]:
-                    continue  # marker thu muc / tep tam
+                    continue
                 yield key[len(self.prefix):], o["Size"], int(o["LastModified"].timestamp())
 
     @_s3err
@@ -146,7 +140,7 @@ class S3Storage:
         try:
             self.s3.head_object(Bucket=bucket, Key=key)
             return True
-        except Exception as e:  # botocore ClientError 404
+        except Exception as e:
             if getattr(e, "response", {}).get("Error", {}).get("Code") in ("404", "NoSuchKey", "NotFound"):
                 return False
             raise
@@ -156,7 +150,6 @@ class S3Storage:
 
     @contextmanager
     def local_copy(self, rel: str):
-        """Tai ban sao tam de quet (clamscan can duong dan tep), xoa ngay sau khi dung."""
         fd, name = tempfile.mkstemp(prefix="ftpadmin-scan-")
         os.close(fd)
         try:
@@ -176,7 +169,7 @@ class S3Storage:
         try:
             self.s3.delete_object(Bucket=self.bucket, Key=key)
         except Exception:
-            self.s3.delete_object(Bucket=self.qbucket, Key=qkey)  # khong de tep nam o hai noi
+            self.s3.delete_object(Bucket=self.qbucket, Key=qkey)
             raise
         return f"s3://{self.qbucket}/{qkey}"
 
@@ -213,3 +206,4 @@ def from_env(root: Path, quarantine: Path):
             os.environ.get("FTP_S3_REGION", "us-east-1"), os.environ.get("FTP_S3_QUARANTINE_BUCKET") or None)
     except KeyError as e:
         raise SystemExit(f"FTP_S3_ENDPOINT da dat nhung thieu bien moi truong {e}")
+

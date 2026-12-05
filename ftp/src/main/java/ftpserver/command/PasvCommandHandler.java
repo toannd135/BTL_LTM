@@ -9,16 +9,8 @@ import ftpserver.core.FtpReply;
 import ftpserver.core.SessionState;
 import ftpserver.data.DataConnection;
 
-/**
- * PASV: mo cong lang nghe cho kenh du lieu (che do bi dong), client se noi vao.
- *
- * <p>Can dang nhap. Dong kenh du lieu cu (neu co) truoc khi mo cong moi trong dai cau hinh.
- * Tra loi: 227 "Entering Passive Mode (h1,h2,h3,h4,p1,p2)" voi dia chi pasv.address (hoac IP cuc bo);
- * 425 neu khong mo duoc cong.
- */
 public final class PasvCommandHandler implements CommandHandler {
 
-    /** Cong duoc tach thanh hai byte p1,p2 voi port = p1 * 256 + p2. */
     private static final int PORT_BYTE_BASE = 256;
 
     @Override public boolean requiresAuth()  { return true; }
@@ -27,7 +19,7 @@ public final class PasvCommandHandler implements CommandHandler {
     @Override
     public void handle(ClientSession session, String arg) {
         if (session.getDataConnection() != null) {
-            session.getDataConnection().close(); // BR-07: tranh ro cong tu lan PASV truoc
+            session.getDataConnection().close();
         }
         DataConnection dataConnection = new DataConnection();
         dataConnection.setTls(session.dataTls());

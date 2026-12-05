@@ -101,11 +101,9 @@ class RbacServiceTest {
         assertFalse(g.has("file:manage", "/shared/x"));
     }
 
-    /** Ma tran quyen sau V010: dung bang de xuat (cot system_admin, security_auditor, file_manager, employee). */
     @Test
     void permissionMatrixMatchesV010() throws Exception {
         String[] roles = {"system_admin", "security_auditor", "file_manager", "employee"};
-        // quyen -> co/khong theo thu tu roles; "/" de moi scope deu bao trum
         Object[][] matrix = {
             {"file:list",        false, false, true,  true},
             {"file:upload",      false, false, true,  true},
@@ -146,7 +144,7 @@ class RbacServiceTest {
 
     @Test
     void accountWithoutRoleRowsFallsBackToLegacyRole() throws Exception {
-        addUser("legacy", "user"); // khong co dong user_roles
+        addUser("legacy", "user");
         var g = rbac.load(u("legacy"));
         assertTrue(g.has("file:upload", "/x"));
         assertFalse(g.has("file:delete", "/x"));

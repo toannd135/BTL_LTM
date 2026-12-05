@@ -16,19 +16,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 
-/**
- * FTP server giả lập chạy ngay trong tiến trình test (127.0.0.1, cổng ngẫu nhiên) — không cần Postgres/Docker.
- *
- * <p>Chỉ hiểu đủ lệnh mà client dùng: USER/PASS, AUTH TLS (từ chối → client chạy FTP thường), PWD, CWD, CDUP,
- * MKD, PASV, LIST, RETR, STOR, SITE, QUIT. Thư mục nào cũng CWD được (trừ tên bắt đầu bằng "nope").
- *
- * <p>Hai núm chỉnh để mô phỏng mạng thật:
- * <ul>
- *   <li>{@code rateBytesPerSec}: giới hạn băng thông kênh dữ liệu (0 = không giới hạn);</li>
- *   <li>{@code rttMs}: trễ trước mỗi trả lời trên kênh điều khiển (giả lập độ trễ khứ hồi).</li>
- * </ul>
- * Tệp để RETR khai báo bằng {@link #addFile}; nội dung sinh tất định từ vị trí byte ({@link #byteAt}).
- */
 public final class FakeFtpServer implements AutoCloseable {
 
     private final ServerSocket listener;
@@ -38,7 +25,6 @@ public final class FakeFtpServer implements AutoCloseable {
         return t;
     });
     private final Map<String, Long> files = new ConcurrentHashMap<>();
-    /** Tên tệp (đường dẫn đầy đủ) → số byte nhận được qua STOR. */
     public final Map<String, Long> uploads = new ConcurrentHashMap<>();
     private final AtomicInteger connections = new AtomicInteger();
     private final AtomicInteger open = new AtomicInteger();
@@ -46,11 +32,8 @@ public final class FakeFtpServer implements AutoCloseable {
     private volatile long rateBytesPerSec;
     private volatile long rttMs;
     private volatile int listingSize = 50;
-    /** true: vẫn nhận lệnh nhưng không trả lời (giả lập server treo / mạng nghẽn). */
     private volatile boolean silent;
-    /** true: lệnh kế tiếp nhận "421" rồi server đóng kết nối (giả lập server ngắt phiên rảnh). */
     private volatile boolean closeWith421;
-    /** Trễ trước khi trả "226" sau STOR (giả lập server quét mã độc lâu). */
     private volatile long storEndDelayMs;
 
     public FakeFtpServer() throws IOException {
@@ -92,23 +75,19 @@ public final class FakeFtpServer implements AutoCloseable {
         return this;
     }
 
-    /** Khai báo tệp {@code name} (tên trơn, có ở mọi thư mục) với kích thước {@code size} byte. */
     public FakeFtpServer addFile(String name, long size) {
         files.put(name, size);
         return this;
     }
 
-    /** Tổng số kết nối điều khiển đã nhận. */
     public int connections() {
         return connections.get();
     }
 
-    /** Số kết nối điều khiển mở đồng thời nhiều nhất. */
     public int maxConcurrentConnections() {
         return maxOpen.get();
     }
 
-    /** Đóng mọi kết nối đang mở từ phía server (giả lập server ngắt vì idle timeout). */
     private final Map<Socket, Boolean> live = new ConcurrentHashMap<>();
 
     public void dropAllConnections() {
@@ -120,7 +99,6 @@ public final class FakeFtpServer implements AutoCloseable {
         }
     }
 
-    /** Byte thứ {@code i} của mọi tệp giả: dùng để kiểm tra nội dung tải về. */
     public static byte byteAt(long i) {
         return (byte) (i * 31 + 7);
     }
@@ -129,7 +107,6 @@ public final class FakeFtpServer implements AutoCloseable {
         while (!listener.isClosed()) {
             try {
                 Socket s = listener.accept();
-                // Tắt Nagle: không có dòng này thì "226" phải chờ ACK trễ (~40 ms) của "150" => mỗi tệp chậm thêm ~40 ms
                 s.setTcpNoDelay(true);
                 connections.incrementAndGet();
                 maxOpen.accumulateAndGet(open.incrementAndGet(), Math::max);
@@ -138,7 +115,6 @@ public final class FakeFtpServer implements AutoCloseable {
                     try {
                         new Conn(s).serve();
                     } catch (IOException ignored) {
-                        // client đóng kết nối
                     } finally {
                         live.remove(s);
                         open.decrementAndGet();
@@ -161,7 +137,6 @@ public final class FakeFtpServer implements AutoCloseable {
         pool.shutdownNow();
     }
 
-    /** Một kết nối điều khiển. */
     private final class Conn {
         private final Socket control;
         private final BufferedReader in;
@@ -311,7 +286,7 @@ public final class FakeFtpServer implements AutoCloseable {
                     throttle(sent, start);
                 }
             } catch (IOException e) {
-                ok = false;   // client cắt kênh dữ liệu (Hủy)
+                ok = false;
             }
             reply(ok ? "226 Transfer complete" : "426 Transfer aborted");
         }
@@ -350,7 +325,6 @@ public final class FakeFtpServer implements AutoCloseable {
             }
         }
 
-        /** Ngủ cho tới khi tốc độ trung bình không vượt quá rateBytesPerSec. */
         private void throttle(long bytes, long startNs) {
             long rate = rateBytesPerSec;
             if (rate <= 0) {

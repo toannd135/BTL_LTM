@@ -6,19 +6,16 @@ import java.util.regex.Pattern;
 
 import ftpclient.net.FtpException;
 
-/** Đổi lỗi kỹ thuật (mã FTP, tiếng Anh) thành câu tiếng Việt dễ hiểu cho người dùng. Log vẫn giữ bản gốc. */
 final class ErrorText {
 
     private static final Pattern MALWARE_DETAIL = Pattern.compile("malware detected \\(([^)]*)\\)", Pattern.CASE_INSENSITIVE);
 
     private ErrorText() {}
 
-    /** Lỗi do máy chủ quét thấy mã độc trong tệp tải lên (hiện cảnh báo thay vì lỗi thường). */
     static boolean isMalware(Throwable ex) {
         return ex != null && ex.getMessage() != null && ex.getMessage().toLowerCase(Locale.ROOT).contains("malware");
     }
 
-    /** Câu thông báo cho người dùng; không nhận ra lỗi thì trả nguyên thông điệp gốc. */
     static String of(Throwable ex) {
         String raw = ex == null ? null : ex.getMessage();
         if (raw == null || raw.isBlank()) {

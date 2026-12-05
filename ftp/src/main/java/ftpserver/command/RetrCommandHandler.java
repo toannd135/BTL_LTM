@@ -12,16 +12,8 @@ import ftpserver.core.CommandHandler;
 import ftpserver.core.FtpReply;
 import ftpserver.core.SessionState;
 
-/**
- * RETR &lt;tep&gt;: gui noi dung tep qua kenh du lieu, ho tro tai tiep sau REST.
- *
- * <p>Can dang nhap, quyen READ (de thay tep) va DOWNLOAD tren tep, tep khong bi chan boi quet ma doc,
- * va da PASV/PORT. Tra loi: 150 roi 226; 501 neu thieu tham so; 550 neu khong tim thay, khong du quyen,
- * bi chan hoac offset REST vuot kich thuoc; 425 neu chua PASV/PORT; 426 neu kenh du lieu loi.
- */
 public final class RetrCommandHandler implements CommandHandler {
 
-    /** Thoi gian cho client ket noi kenh du lieu (ms). */
     private static final int DATA_CONNECT_TIMEOUT_MS = 10_000;
     private static final int BUFFER_SIZE = 8192;
 
@@ -55,11 +47,6 @@ public final class RetrCommandHandler implements CommandHandler {
         sendFile(session, target, offset);
     }
 
-    /**
-     * Kiem tra duong dan, su ton tai, quyen DOWNLOAD va trang thai quet ma doc cua tep.
-     *
-     * @return duong dan that cua tep, hoac null neu da tra loi 550 cho client
-     */
     private static Path resolveDownloadable(ClientSession session, String arg) {
         Path target;
         try {
@@ -70,7 +57,6 @@ public final class RetrCommandHandler implements CommandHandler {
             return null;
         }
         if (!session.store().isFile(target) || !session.can(target, Perm.READ)) {
-            // khong co quyen xem thi coi nhu khong ton tai (khong lo su ton tai cua tep)
             session.reply(FtpReply.FILE_UNAVAILABLE, "File not found");
             return null;
         }
@@ -88,7 +74,6 @@ public final class RetrCommandHandler implements CommandHandler {
         return target;
     }
 
-    /** Tra 150, chep tep tu {@code offset} ra kenh du lieu, roi tra 226 (hoac 426 neu loi) va ghi audit. */
     private static void sendFile(ClientSession session, Path target, long offset) {
         session.reply(FtpReply.FILE_STATUS_OK_OPENING, "About to open data connection");
         long sent = 0;

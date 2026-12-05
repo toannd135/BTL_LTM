@@ -1,12 +1,3 @@
-"""Quan ly tai khoan: tao, khoa/mo khoa, gan/go vai tro, dat lai mat khau.
-
-Cac luat chong lam dung quyen (moi lan tu choi deu ghi audit FAIL kem ly do):
-  - Khong tu gan/go vai tro cho chinh minh: can mot quan tri vien khac lam.
-  - Khong gan cung luc hai vai tro xung dot (system_admin va security_auditor).
-  - Khong khoa / go quyen quan tri vien he thong cuoi cung con hoat dong.
-  - Khong khoa tai khoan kiem toan vien (quan tri vien khong duoc loai bo nguoi giam sat minh).
-  - Khong dat lai mat khau cho tai khoan dac quyen cua nguoi khac (chong chiem tai khoan).
-"""
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 
 import config
@@ -35,10 +26,10 @@ def users_page(request: Request, page: str = "1", per_page: str = str(config.DEF
         pg = paginate(request, total, page, per_page)
         users = c.execute("SELECT * FROM users ORDER BY username LIMIT ? OFFSET ?", (pg["per_page"], pg["offset"])).fetchall()
         names = [u["username"] for u in users]
-        assigned = {name: user_roles(c, name) for name in names}  # ten -> [(vai tro, scope)]
+        assigned = {name: user_roles(c, name) for name in names}
         roles = all_roles(c)
         last = last_logins(c, names)
-    held = {name: {role for role, _ in pairs} for name, pairs in assigned.items()}  # ten -> {vai tro}
+    held = {name: {role for role, _ in pairs} for name, pairs in assigned.items()}
     return render(request, "users.html", users=users, assigned=assigned, roles=roles, pg=pg, last=last,
                   held=held, sod_conflict=sod_conflict, privileged_roles=config.PRIVILEGED_ROLES)
 
@@ -67,7 +58,7 @@ def create_user(request: Request, admin: str = Depends(require("user:manage")), 
             c.execute("INSERT INTO users(username, password_hash, role, read_only, home, created_at) VALUES (?,?,?,?,?,?)",
                       (username, hash_password(password), compat_role, read_only, home, utc_now()))
             c.execute("INSERT INTO user_roles(username, role, scope) VALUES (?,?,?)", (username, role, scope))
-    except DB_INTEGRITY_ERRORS:  # trung username (cot UNIQUE)
+    except DB_INTEGRITY_ERRORS:
         flash(request, "Tên đăng nhập đã tồn tại", "danger")
         return back("/users")
 
@@ -78,7 +69,6 @@ def create_user(request: Request, admin: str = Depends(require("user:manage")), 
 
 @router.post("/users/{username}/toggle")
 def toggle_user(username: str, request: Request, admin: str = Depends(require("user:manage")), csrf: str = Form(...)):
-    """Khoa tai khoan dang mo, hoac mo khoa tai khoan dang khoa."""
     check_csrf(request, csrf)
     with db() as c:
         user = c.execute("SELECT * FROM users WHERE username=?", (username,)).fetchone()
@@ -86,7 +76,7 @@ def toggle_user(username: str, request: Request, admin: str = Depends(require("u
             raise HTTPException(404)
         locking = user["enabled"] == 1
 
-        refusal = None  # (ma ly do, thong bao) neu khong duoc phep
+        refusal = None
         if locking:
             if username == admin:
                 refusal = ("self", "Không thể khóa chính mình hoặc quản trị viên hệ thống cuối cùng")
@@ -107,12 +97,9 @@ def toggle_user(username: str, request: Request, admin: str = Depends(require("u
 
 
 def _prepare_role_change(c, username: str, role: str, scope: str) -> tuple[str | None, str | None]:
-    """Kiem tra truoc khi gan/go vai tro. Tra ve (scope da chuan hoa, thong bao loi hoac None)."""
     if not _user_exists(c, username):
         raise HTTPException(404)
     if not c.execute("SELECT 1 FROM user_roles WHERE username=?", (username,)).fetchone():
-        # Tai khoan cu chua co dong user_roles nao (vai tro dang duoc suy tu users.role):
-        # ghi vai tro suy ra thanh dong that truoc, de no khong bi mat sau khi gan/go
         c.executemany("INSERT INTO user_roles(username, role, scope) VALUES (?,?,?) ON CONFLICT DO NOTHING",
                       [(username, r, s) for r, s in user_roles(c, username)])
     scope = norm_scope(scope)
@@ -200,7 +187,6 @@ def reset_password(username: str, request: Request, admin: str = Depends(require
     with db() as c:
         if not _user_exists(c, username):
             raise HTTPException(404)
-        # Tai khoan dac quyen cua NGUOI KHAC thi khong dat lai duoc (tu dat lai cho minh thi duoc)
         privileged = set() if username == admin else role_names(c, username) & config.PRIVILEGED_ROLES
         if not privileged:
             c.execute("UPDATE users SET password_hash=? WHERE username=?", (hash_password(password), username))
@@ -212,3 +198,4 @@ def reset_password(username: str, request: Request, admin: str = Depends(require
     audit(admin, "ADMIN_RESET_PASSWORD", username)
     flash(request, f"Đã đặt lại mật khẩu cho {username}")
     return back("/users")
+
