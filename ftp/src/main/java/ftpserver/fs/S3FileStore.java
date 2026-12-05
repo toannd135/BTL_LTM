@@ -39,18 +39,8 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.S3Exception;
 import software.amazon.awssdk.services.s3.model.S3Object;
 
-/**
- * Luu tep trong object storage tuong thich S3 (SeaweedFS S3 gateway). Mot tep = mot object, key = prefix + duong dan ao.
- * Thu muc la tien to "a/b/": mkdir tao object rong "a/b/" (marker) de thu muc rong van ton tai; thu muc co tep thi ton tai
- * ngam. Upload duoc dem vao tep tam roi PutObject mot lan nen tep chi hien ra khi hoan tat (giong rename nguyen tu o local).
- * Gioi han: mot object toi da 5 GB (PutObject/CopyObject mot phat).
- *
- * <p>Tao boi {@code Main} khi bat s3.enabled, di kem {@link PathResolver#virtual}. Doi ten thu muc = copy + xoa tung
- * object nen khong nguyen tu.
- */
 public final class S3FileStore implements FileStore {
 
-    /** So lan thu ket noi bucket khi khoi dong (x {@link #BUCKET_RETRY_DELAY_MS} ~ 60 s). */
     private static final int BUCKET_READY_ATTEMPTS = 30;
     private static final long BUCKET_RETRY_DELAY_MS = 2000;
     private static final int HTTP_NOT_FOUND = 404;
@@ -58,15 +48,14 @@ public final class S3FileStore implements FileStore {
 
     private final S3Client s3;
     private final String bucket;
-    private final String prefix; // rong hoac ket thuc bang "/"
-    private final String quarantineBucket; // null = khong ho tro cach ly
+    private final String prefix;
+    private final String quarantineBucket;
     private volatile boolean quarantineReady;
 
     public S3FileStore(S3Client s3, String bucket, String prefix) {
         this(s3, bucket, prefix, null);
     }
 
-    /** @param quarantineBucket bucket cach ly tep nhiem (giong admin-web: FTP_S3_QUARANTINE_BUCKET), null = khong cach ly */
     public S3FileStore(S3Client s3, String bucket, String prefix, String quarantineBucket) {
         this.s3 = s3;
         this.bucket = bucket;
@@ -75,17 +64,12 @@ public final class S3FileStore implements FileStore {
         this.quarantineBucket = quarantineBucket == null || quarantineBucket.isBlank() ? null : quarantineBucket;
     }
 
-    /** Nhu {@link #connect(String, String, String, String, String, String)} kem bucket cach ly. */
     public static S3FileStore connect(String endpoint, String region, String accessKey, String secretKey,
                                       String bucket, String prefix, String quarantineBucket) {
         S3FileStore base = connect(endpoint, region, accessKey, secretKey, bucket, prefix);
         return new S3FileStore(base.s3, bucket, prefix, quarantineBucket);
     }
 
-    /**
-     * Copy object sang bucket cach ly (key = {@code name}, cung quy uoc admin-web) roi xoa ban goc; xoa goc loi thi
-     * xoa ban sao de tep khong nam o hai noi.
-     */
     @Override
     public String quarantine(Path file, String name) throws IOException {
         if (quarantineBucket == null) {
@@ -113,11 +97,9 @@ public final class S3FileStore implements FileStore {
         return "s3://" + quarantineBucket + "/" + qkey;
     }
 
-    /** Ket noi toi endpoint S3 (path-style), tao bucket neu chua co. */
     public static S3FileStore connect(String endpoint, String region, String accessKey, String secretKey,
                                       String bucket, String prefix) {
         S3Client client = buildClient(endpoint, region, accessKey, secretKey);
-        // SeaweedFS co the chua san sang ngay luc khoi dong (docker compose): thu lai toi ~60 s
         RuntimeException last = null;
         for (int attempt = 0; attempt < BUCKET_READY_ATTEMPTS; attempt++) {
             try {
@@ -146,7 +128,6 @@ public final class S3FileStore implements FileStore {
                 .region(Region.of(region))
                 .credentialsProvider(StaticCredentialsProvider.create(AwsBasicCredentials.create(accessKey, secretKey)))
                 .forcePathStyle(true)
-                // SeaweedFS khong can/khong chac chap nhan checksum trailer mac dinh cua SDK moi
                 .requestChecksumCalculation(RequestChecksumCalculation.WHEN_REQUIRED)
                 .responseChecksumValidation(ResponseChecksumValidation.WHEN_REQUIRED)
                 .httpClientBuilder(UrlConnectionHttpClient.builder())
@@ -171,9 +152,7 @@ public final class S3FileStore implements FileStore {
         return "s3 bucket=" + bucket + (prefix.isEmpty() ? "" : " prefix=" + prefix);
     }
 
-    // ---- anh xa Path ao <-> key ----
 
-    /** Duong dan ao bo '/' dau/cuoi ("" = root). */
     private String rel(Path p) {
         String slashed = p.normalize().toString().replace('\\', '/');
         return slashed.replaceAll("^/+|/+$", "");
@@ -183,7 +162,6 @@ public final class S3FileStore implements FileStore {
         return prefix + rel(p);
     }
 
-    /** Tien to cua thu muc ("" + prefix cho root; "prefix/a/b/" cho thu muc con). */
     private String dirPrefix(Path p) {
         String r = rel(p);
         return r.isEmpty() ? prefix : prefix + r + "/";
@@ -193,7 +171,6 @@ public final class S3FileStore implements FileStore {
         return rel(p).isEmpty();
     }
 
-    /** Metadata object, hoac null neu khong ton tai. */
     private HeadObjectResponse head(String key) {
         try {
             return s3.headObject(HeadObjectRequest.builder().bucket(bucket).key(key).build());
@@ -205,14 +182,12 @@ public final class S3FileStore implements FileStore {
         }
     }
 
-    /** true neu co object nao khac marker cua chinh thu muc (2 key la du de biet). */
     private boolean hasChildren(String dirPrefix) {
         ListObjectsV2Response response = s3.listObjectsV2(ListObjectsV2Request.builder()
                 .bucket(bucket).prefix(dirPrefix).maxKeys(2).build());
         return response.contents().stream().anyMatch(o -> !o.key().equals(dirPrefix));
     }
 
-    // ---- truy van ----
 
     @Override
     public boolean isFile(Path p) {
@@ -287,7 +262,7 @@ public final class S3FileStore implements FileStore {
             }
             for (S3Object object : page.contents()) {
                 if (object.key().equals(dirKey)) {
-                    continue; // marker cua chinh thu muc nay
+                    continue;
                 }
                 entries.add(new FileInfo(object.key().substring(dirKey.length()), false, object.size(),
                         object.lastModified()));
@@ -297,7 +272,6 @@ public final class S3FileStore implements FileStore {
         return entries;
     }
 
-    // ---- thay doi ----
 
     @Override
     public void mkdir(Path dir) throws IOException {
@@ -358,11 +332,9 @@ public final class S3FileStore implements FileStore {
         String dst = dirPrefix(to);
         List<String> keys = listKeysRecursive(src);
         if (keys.isEmpty()) {
-            putMarker(to); // thu muc chi ton tai ngam nhung bi xoa het giua chung: giu cho dich ton tai
+            putMarker(to);
             return;
         }
-        // tep truoc, marker thu muc ("x/") sau cung va sau -> truoc (thu muc con xoa truoc thu muc cha).
-        // Marker khong CopyObject duoc tren SeaweedFS (la entry thu muc), nen tao marker moi o dich roi xoa marker cu.
         keys.stream().filter(k -> !k.endsWith("/")).forEach(k -> copyThenDelete(k, dst + k.substring(src.length())));
         keys.stream().filter(k -> k.endsWith("/"))
                 .sorted(Comparator.comparingInt(String::length).reversed())
@@ -373,7 +345,6 @@ public final class S3FileStore implements FileStore {
                 });
     }
 
-    /** Moi key nam duoi tien to (de quy, ke ca marker), doc het cac trang. */
     private List<String> listKeysRecursive(String keyPrefix) {
         List<String> keys = new ArrayList<>();
         String token = null;
@@ -393,7 +364,6 @@ public final class S3FileStore implements FileStore {
         s3.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(srcKey).build());
     }
 
-    // ---- doc / ghi ----
 
     @Override
     public InputStream read(Path file, long offset) throws IOException {
@@ -417,7 +387,6 @@ public final class S3FileStore implements FileStore {
         Path tmp = Files.createTempFile("ftp-upload-" + tag + "-", ".tmp");
         OutputStream os;
         try {
-            // APPE giu toan bo tep cu, REST giu offset byte dau; sau do ghi tiep vao cuoi tep tam.
             long keepBytes = append ? Long.MAX_VALUE : offset;
             if (keepBytes > 0 && isFile(target)) {
                 copyHead(target, tmp, Math.min(keepBytes, size(target)));
@@ -430,7 +399,6 @@ public final class S3FileStore implements FileStore {
         return newUpload(tmp, os, fileKey(target));
     }
 
-    /** Chep {@code length} byte dau cua object {@code source} vao tep tam. */
     private void copyHead(Path source, Path tmp, long length) throws IOException {
         try (InputStream in = read(source, 0); OutputStream out = Files.newOutputStream(tmp)) {
             long left = length;
@@ -446,7 +414,6 @@ public final class S3FileStore implements FileStore {
         }
     }
 
-    /** Upload dem qua tep tam {@code tmp}; commit PutObject mot lan roi xoa tep tam. */
     private Upload newUpload(Path tmp, OutputStream os, String key) {
         return new Upload() {
             @Override public OutputStream stream() { return os; }

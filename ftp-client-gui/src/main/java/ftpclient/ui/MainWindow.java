@@ -87,19 +87,8 @@ import ftpclient.net.RemoteFile;
 import ftpclient.net.RemoteSession;
 import ftpclient.net.TransferQueue;
 
-/**
- * Cửa sổ chính: bảng tệp máy cục bộ và bảng tệp máy chủ đặt cạnh nhau, thanh kết nối ở trên,
- * thanh tiến trình và nhật ký giao thức ở dưới. Toàn bộ giao diện được dựng bằng code (không dùng FXML)
- * để đơn giản hóa build.
- *
- * <p>Luồng: mọi phương thức của lớp chạy trên luồng JavaFX, trừ các khối gửi cho {@link #worker}
- * (một luồng nền "ftp-worker" duy nhất). Khối nền gọi {@link RemoteSession} (kết nối → AUTH TLS →
- * USER/PASS → PBSZ/PROT → PASV → lệnh dữ liệu) rồi đưa kết quả về giao diện bằng {@link Platform#runLater}.
- * Truyền tệp chạy dưới dạng {@link Task} trên cùng luồng nền để có tiến trình và nút Hủy.
- */
 public class MainWindow {
 
-    // nhớ máy chủ/cổng/tài khoản lần trước, không đặt cứng địa chỉ nào trong mã nguồn
     private static final Preferences PREFS = Preferences.userNodeForPackage(MainWindow.class);
     private static final String PREF_HOST = "host";
     private static final String PREF_PORT = "port";
@@ -109,51 +98,33 @@ public class MainWindow {
     private static final double WINDOW_WIDTH = 1150;
     private static final double WINDOW_HEIGHT = 720;
     private static final double LOG_MIN_HEIGHT = 110;
-    /** Tỉ lệ chiều cao dành cho hai bảng tệp; phần còn lại cho nhật ký. */
     private static final double FILES_LOG_DIVIDER = 0.74;
-    /** Sai số (pixel) khi xét thanh cuộn nhật ký đang ở cuối. */
     private static final double SCROLL_BOTTOM_TOLERANCE = 2;
 
-    /** Dòng ảo "thư mục cha" ở đầu mỗi bảng; không phải tệp thật. */
     private static final String PARENT_DIR = "..";
     private static final String NOT_CONNECTED_TEXT = "(chưa kết nối)";
     private static final int DOUBLE_CLICK = 2;
-    /** Kết nối duyệt rảnh quá chừng này giây thì gửi NOOP (server ngắt phiên rảnh sau 300 giây). */
     private static final long HEARTBEAT_IDLE_SECONDS = 45;
-    /** Bao lâu kiểm tra độ rảnh một lần. */
     private static final long HEARTBEAT_CHECK_SECONDS = 15;
-    // Login must also accept existing short accounts such as the seeded fm and sv.
     private static final int MIN_USERNAME_LENGTH = 1;
     private static final int MAX_USERNAME_LENGTH = 32;
 
-    /** Luồng riêng cho kết nối DUYỆT (browseSession): LIST/CWD/MKD/đổi tên/xóa/ACL. Kênh điều khiển là tuần tự,
-     *  hai luồng cùng gọi lệnh sẽ làm trả lời lẫn lộn. Truyền tệp chạy ở kết nối thứ hai ({@link #transfers}). */
     private final ExecutorService worker = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "ftp-worker");
         t.setDaemon(true);
         return t;
     });
 
-    /** Kết nối duyệt thư mục; luôn sẵn sàng vì không bao giờ bị chiếm bởi việc truyền tệp. */
     private volatile RemoteSession session = newSession();
-    /** Hàng đợi truyền nền trên kết nối thứ hai (transferSession); null khi chưa đăng nhập. */
     private TransferQueue transfers;
-    /** Tăng mỗi lần đóng hàng đợi: tin báo muộn của hàng đợi cũ (tài khoản trước) bị bỏ qua. Chỉ dùng trên luồng JavaFX. */
     private int queueGeneration;
-    /** Mọi mục của hàng đợi (hiện ở tab "Hàng đợi truyền"), cập nhật trên luồng JavaFX. */
     private final ObservableList<TransferQueue.Job> jobs = FXCollections.observableArrayList();
-    /** Nhãn hiển thị và việc cần làm khi xong của từng mục (theo id). */
     private final Map<Integer, String> jobLabels = new HashMap<>();
     private final Map<Integer, Runnable> jobAfterSuccess = new HashMap<>();
     private final Set<Integer> jobsHandled = new HashSet<>();
     private TableView<TransferQueue.Job> queueTable;
     private Tab queueTab;
-    /** Trạng thái kết nối duyệt; chỉ luồng JavaFX ghi (qua {@link #setState}), luồng nền chỉ đọc. */
     private volatile ConnectionState state = ConnectionState.DISCONNECTED;
-    /**
-     * Heartbeat: định kỳ xem kết nối duyệt đã rảnh lâu chưa; rảnh quá {@link #HEARTBEAT_IDLE_SECONDS} giây thì gửi NOOP
-     * qua chính {@link #worker} (dùng chung hàng lệnh tuần tự, không chen ngang lệnh khác).
-     */
     private final ScheduledExecutorService heartbeat = Executors.newSingleThreadScheduledExecutor(r -> {
         Thread t = new Thread(r, "ftp-heartbeat");
         t.setDaemon(true);
@@ -187,16 +158,10 @@ public class MainWindow {
     private VBox remoteBox;
     private VBox draggedPanel;
     private CheckBox showHiddenBox;
-    /** Danh sách đầy đủ của lần LIST gần nhất, trước khi lọc file ẩn. */
     private List<RemoteFile> remoteAll = List.of();
-    /** Thư mục hiện tại trên máy chủ (ô đường dẫn có thể đang được gõ dở). */
     private String remotePwd = "";
-    /** Mục đang kéo giữa hai bảng (cùng tiến trình nên giữ ở đây, không cần serialize). */
-    /** Các mục đang kéo từ bảng cục bộ (có thể chọn nhiều); rỗng khi không kéo. */
     private List<LocalFile> draggedLocal = List.of();
-    /** Các tệp đang kéo từ bảng máy chủ (có thể chọn nhiều); rỗng khi không kéo. */
     private List<RemoteFile> draggedRemote = List.of();
-    /** Thư mục tạm chứa file máy chủ tải về để mở (tạo khi cần, xóa khi thoát JVM). */
     private Path openCacheDir;
     private Path localDir = Paths.get(System.getProperty("user.home"));
 
@@ -204,11 +169,9 @@ public class MainWindow {
         return state == ConnectionState.CONNECTED;
     }
 
-    /** Dựng toàn bộ cảnh (gọi một lần, trên luồng JavaFX) và nạp bảng cục bộ ban đầu. */
     public Scene buildScene() {
         BorderPane root = new BorderPane();
         root.setTop(buildTopArea());
-        // Thanh chia ngang: kéo lên/xuống để đổi chiều cao ô nhật ký; cửa sổ phóng to thì bảng tệp giãn ra, nhật ký giữ nguyên.
         SplitPane center = buildCenterArea();
         VBox bottom = buildBottomArea();
         bottom.setMinHeight(LOG_MIN_HEIGHT);
@@ -228,7 +191,6 @@ public class MainWindow {
         return scene;
     }
 
-    /** Phiên mới cho mỗi lần kết nối; nhật ký giao thức được chuyển về luồng JavaFX. */
     private RemoteSession newSession() {
         RemoteSession s = new FtpSession();
         s.setLogListener((dir, line) ->
@@ -236,7 +198,6 @@ public class MainWindow {
         return s;
     }
 
-    /** Gọi khi đóng cửa sổ: gửi QUIT nếu đang kết nối, đóng socket và dừng luồng nền. */
     public void shutdown() {
         RemoteSession s = session;
         if (isConnected()) {
@@ -248,14 +209,12 @@ public class MainWindow {
         worker.shutdownNow();
     }
 
-    /** Nhãn đứng sát ô nhập của nó, căn giữa theo chiều dọc. */
     private static HBox labeled(String text, Node field) {
         HBox box = new HBox(5, new Label(text), field);
         box.setAlignment(Pos.CENTER_LEFT);
         return box;
     }
 
-    /** Thanh trên cùng: ô kết nối, nút Kết nối, Làm mới và "Hiện file ẩn". */
     private VBox buildTopArea() {
         createConnectionFields();
         createToolbarButtons();
@@ -276,7 +235,6 @@ public class MainWindow {
         return top;
     }
 
-    /** Ô máy chủ/cổng/tài khoản (điền sẵn từ lần trước), ô mật khẩu và nút Kết nối. */
     private void createConnectionFields() {
         hostField = new TextField(PREFS.get(PREF_HOST, ""));
         hostField.setPromptText("vd: ftp.tenban.com");
@@ -293,7 +251,6 @@ public class MainWindow {
         connectButton.setOnAction(e -> onConnectClicked());
     }
 
-    /** Nút Làm mới, hai nút Tạo thư mục (đặt ở tiêu đề hai bảng) và ô "Hiện file ẩn". */
     private void createToolbarButtons() {
         refreshBtn = iconButton("Làm mới", "refresh");
         refreshBtn.setTooltip(new Tooltip("Làm mới cả hai bảng"));
@@ -314,7 +271,6 @@ public class MainWindow {
         });
     }
 
-    /** Hai bảng cục bộ / máy chủ đặt cạnh nhau, có thể kéo tiêu đề để đổi chỗ. */
     private SplitPane buildCenterArea() {
         localBox = buildLocalPanel();
         remoteBox = buildRemotePanel();
@@ -351,7 +307,6 @@ public class MainWindow {
         return box;
     }
 
-    /** Cột của bảng cục bộ; cột ẩn mặc định (visible = false) bật được qua menu cột. */
     private void addLocalColumns() {
         localTable.getColumns().add(nameColumn(LocalFile::name, LocalFile::directory, 220));
         localTable.getColumns().add(sizeColumn(LocalFile::size, LocalFile::directory, 90));
@@ -365,7 +320,6 @@ public class MainWindow {
         localTable.getColumns().add(textColumn("Phần mở rộng", f -> extensionOf(f.name(), f.directory()), 100, false));
     }
 
-    /** Nhấp đúp bảng cục bộ: vào thư mục ("..": lên thư mục cha) hoặc mở tệp bằng ứng dụng mặc định. */
     private void onLocalDoubleClick() {
         LocalFile sel = localTable.getSelectionModel().getSelectedItem();
         if (sel != null && sel.directory()) {
@@ -383,7 +337,6 @@ public class MainWindow {
         }
     }
 
-    /** Menu chuột phải của bảng cục bộ; các mục bật/tắt theo dòng đang chọn mỗi lần mở. */
     private ContextMenu buildLocalContextMenu() {
         MenuItem localOpenItem = menuItem("Mở", "open", () -> {
             LocalFile sel = selectedLocal();
@@ -422,7 +375,7 @@ public class MainWindow {
         });
         createRemoteButtons();
         remoteTable.getSelectionModel().selectedItemProperty().addListener((o, a, b) -> updateShareButton());
-        remoteTable.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);  // Ctrl/Shift+click để tải về nhiều tệp
+        remoteTable.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
         remoteTable.setContextMenu(buildRemoteContextMenu());
         HBox remoteButtons = new HBox(downloadBtn, openBtn, deleteBtn, shareBtn);
         remoteButtons.getStyleClass().add("action-bar");
@@ -433,7 +386,6 @@ public class MainWindow {
         return box;
     }
 
-    /** Cột của bảng máy chủ; cột ẩn mặc định (visible = false) bật được qua menu cột. */
     private void addRemoteColumns() {
         remoteTable.getColumns().add(nameColumn(RemoteFile::name, RemoteFile::directory, 220));
         remoteTable.getColumns().add(sizeColumn(RemoteFile::size, RemoteFile::directory, 90));
@@ -446,7 +398,6 @@ public class MainWindow {
         remoteTable.getColumns().add(textColumn("Phần mở rộng", f -> extensionOf(f.name(), f.directory()), 100, false));
     }
 
-    /** Nhấp đúp bảng máy chủ: CWD/CDUP vào thư mục hoặc tải tệp về thư mục tạm rồi mở. */
     private void onRemoteDoubleClick() {
         if (!isConnected()) {
             return;
@@ -463,7 +414,6 @@ public class MainWindow {
         }
     }
 
-    /** Hàng nút dưới bảng máy chủ: Tải về, Mở, Xóa, Chia sẻ. */
     private void createRemoteButtons() {
         downloadBtn = iconButton("← Tải về", "download");
         downloadBtn.setOnAction(e -> onDownloadClicked());
@@ -481,7 +431,6 @@ public class MainWindow {
         shareBtn.setOnAction(e -> onShareClicked());
     }
 
-    /** Menu chuột phải của bảng máy chủ; mục bật/tắt theo trạng thái kết nối và các nút tương ứng. */
     private ContextMenu buildRemoteContextMenu() {
         MenuItem downloadItem = menuItem("Tải về máy", "download", this::onDownloadClicked);
         MenuItem openItem = menuItem("Mở", "open", () -> openBtn.fire());
@@ -505,7 +454,6 @@ public class MainWindow {
         return remoteMenu;
     }
 
-    /** Phần dưới: thanh tiến trình (kèm nút Hủy) và ô nhật ký giao thức. */
     private VBox buildBottomArea() {
         queueTab = new Tab("Hàng đợi truyền", buildQueueTable());
         Tab logTab = new Tab("Nhật ký giao thức", buildLogBox());
@@ -560,14 +508,12 @@ public class MainWindow {
         return logBox;
     }
 
-    // ---------------- thao tác ----------------
 
     @FunctionalInterface
     private interface RemoteAction {
         void run() throws Exception;
     }
 
-    /** Chạy một thao tác thư mục trên worker rồi nạp lại bảng từ xa; lỗi hiện ở nhật ký và hộp thoại. */
     private void runRemote(RemoteAction action) {
         worker.submit(() -> {
             try {
@@ -584,7 +530,6 @@ public class MainWindow {
         });
     }
 
-    /** Ô đường dẫn + nút "Lên" (thư mục cha). */
     private HBox pathBar(TextField field, Runnable up) {
         Button upBtn = new Button("↑");
         upBtn.setTooltip(new Tooltip("Lên thư mục cha"));
@@ -593,7 +538,6 @@ public class MainWindow {
         return new HBox(4, field, upBtn);
     }
 
-    /** Ô đường dẫn cục bộ: chuyển tới thư mục gõ vào; không hợp lệ thì ghi nhật ký và trả lại đường dẫn cũ. */
     private void goLocal(String text) {
         Path p;
         try {
@@ -618,7 +562,6 @@ public class MainWindow {
         }
     }
 
-    /** Ô đường dẫn máy chủ: CWD tới đường dẫn gõ vào (chưa kết nối hoặc rỗng thì khôi phục nội dung ô). */
     private void goRemote(String text) {
         String path = text.trim();
         if (!isConnected() || path.isEmpty()) {
@@ -634,7 +577,6 @@ public class MainWindow {
         }
     }
 
-    /** Hiện kết quả LIST/PWD vừa lấy được (gọi trên luồng JavaFX). */
     private void showRemote(String pwd, List<RemoteFile> files) {
         remotePwd = pwd;
         remotePathField.setText(pwd);
@@ -642,7 +584,6 @@ public class MainWindow {
         applyRemoteFilter();
     }
 
-    /** Nạp lại bảng máy chủ từ {@link #remoteAll}: thêm dòng ".." nếu không ở gốc, ẩn file chấm nếu cần. */
     private void applyRemoteFilter() {
         boolean showHidden = showHiddenBox.isSelected();
         ObservableList<RemoteFile> items = FXCollections.observableArrayList();
@@ -654,32 +595,27 @@ public class MainWindow {
         remoteTable.setItems(items);
     }
 
-    /** Dòng đang chọn ở bảng server; dòng ".." (thư mục cha) không phải file thật nên coi như không chọn. */
     private RemoteFile selectedRemote() {
         RemoteFile sel = remoteTable.getSelectionModel().getSelectedItem();
         return sel == null || sel.name().equals(PARENT_DIR) ? null : sel;
     }
 
-    /** Mọi mục đang chọn ở bảng server (Ctrl/Shift+click), bỏ dòng "..", theo thứ tự trong bảng. */
     private List<RemoteFile> selectedRemoteItems() {
         return remoteTable.getSelectionModel().getSelectedItems().stream()
                 .filter(f -> f != null && !f.name().equals(PARENT_DIR)).toList();
     }
 
-    /** Như {@link #selectedRemoteItems()} nhưng chỉ lấy tệp (bỏ thư mục): dùng cho tải về. */
     private List<RemoteFile> selectedRemoteFiles() {
         return selectedRemoteItems().stream().filter(f -> !f.directory()).toList();
     }
 
-    /** Ghi lỗi gốc vào nhật ký và hiện hộp thoại với câu dễ hiểu (không chặn). */
     private void showError(Throwable ex) {
         if (ex instanceof RemoteSession.ConnectionLostException && isConnected()) {
-            onConnectionLost(ex);   // mọi nơi gặp lỗi mất kết nối đều đi qua đây
+            onConnectionLost(ex);
             return;
         }
         appendLog("LỖI: " + ex.getMessage());
         boolean malware = ErrorText.isMalware(ex);
-        // Có nút CLOSE (CANCEL_CLOSE) thì nút X / Esc mới đóng được hộp thoại (chỉ có OK thì JavaFX bỏ qua X)
         Alert a = new Alert(malware ? Alert.AlertType.WARNING : Alert.AlertType.ERROR, ErrorText.of(ex), ButtonType.CLOSE);
         a.setHeaderText(malware ? "Phát hiện mã độc" : "Thao tác thất bại");
         a.setResizable(true);
@@ -691,7 +627,6 @@ public class MainWindow {
         a.show();
     }
 
-    /** Nút Kết nối / Ngắt kết nối / Kết nối lại (khi đang CONNECTING thì nút bị khóa). */
     private void onConnectClicked() {
         if (isConnected()) {
             disconnect();
@@ -700,22 +635,17 @@ public class MainWindow {
         }
     }
 
-    /**
-     * Kết nối duyệt chết ngoài ý muốn (timeout, socket đứt, heartbeat lỗi): giải phóng phiên cũ và hàng đợi truyền,
-     * chuyển sang CONNECTION_LOST để người dùng bấm "Kết nối lại". Gọi trên luồng JavaFX.
-     */
     private void onConnectionLost(Throwable ex) {
         if (!isConnected()) {
-            return;   // đã xử lý (vd heartbeat và một lệnh cùng phát hiện)
+            return;
         }
         closeTransfers();
         session.close();
         setState(ConnectionState.CONNECTION_LOST, "");
         appendLog("MẤT KẾT NỐI: " + ex.getMessage());
-        showError(ex);   // lúc này không còn CONNECTED nên hiện hộp thoại bình thường
+        showError(ex);
     }
 
-    /** Chạy định kỳ trên luồng heartbeat: kết nối duyệt rảnh lâu thì xếp một NOOP vào worker. */
     private void heartbeatTick() {
         RemoteSession s = session;
         if (!isConnected() || s.idleMillis() < HEARTBEAT_IDLE_SECONDS * 1000) {
@@ -723,7 +653,7 @@ public class MainWindow {
         }
         worker.submit(() -> {
             if (s != session || s.idleMillis() < HEARTBEAT_IDLE_SECONDS * 1000) {
-                return;   // phiên đã đổi, hoặc vừa có lệnh khác chạy trong lúc chờ
+                return;
             }
             try {
                 s.noop();
@@ -733,10 +663,6 @@ public class MainWindow {
         });
     }
 
-    /**
-     * Đọc ô nhập (lưu lại vào Preferences), tạo phiên mới rồi chạy trên luồng nền: kết nối (kèm AUTH TLS),
-     * hỏi lại nếu máy chủ không mã hóa, đăng nhập, LIST + PWD; kết quả đưa về luồng JavaFX.
-     */
     private void connect() {
         String host = hostField.getText().trim();
         String portText = portField.getText().trim();
@@ -788,7 +714,6 @@ public class MainWindow {
         });
     }
 
-    /** Kiểm tra dữ liệu kết nối trước khi mở socket hoặc gửi mật khẩu. */
     private static String validateConnectionInput(String host, String portText, String user, String pass) {
                 if (host.isEmpty() || host.chars().anyMatch(Character::isWhitespace)) {
                     return "Máy chủ không được để trống và không được chứa khoảng trắng.";
@@ -816,7 +741,6 @@ public class MainWindow {
                 return null;
             }
 
-        /** Hiện lỗi nhập liệu và đưa con trỏ về trường cần sửa. */
         private void showInputError(String message) {
             appendLog("DỮ LIỆU KẾT NỐI: " + message);
             Alert a = new Alert(Alert.AlertType.WARNING, message, ButtonType.CLOSE);
@@ -829,16 +753,11 @@ public class MainWindow {
             a.show();
         }
 
-    /**
-     * Giải phóng phiên cũ trước khi tạo phiên mới (kết nối lại sau khi mất kết nối): đóng hàng đợi truyền và
-     * socket của phiên cũ để không rò kết nối. Gọi trên luồng JavaFX.
-     */
     private void releaseSession() {
         closeTransfers();
         session.close();
     }
 
-    /** QUIT + đóng socket trên luồng nền, sau đó đưa giao diện về trạng thái chưa kết nối. */
     private void disconnect() {
         closeTransfers();
         RemoteSession s = session;
@@ -849,7 +768,6 @@ public class MainWindow {
         });
     }
 
-    /** Máy chủ không có TLS: hỏi người dùng trước khi gửi mật khẩu dạng rõ. Gọi từ luồng nền, chờ trả lời. */
     private boolean confirmPlainLogin() throws InterruptedException, ExecutionException {
         CompletableFuture<Boolean> answer = new CompletableFuture<>();
         Platform.runLater(() -> answer.complete(confirm(Alert.AlertType.WARNING, "Kết nối chưa được mã hóa",
@@ -858,10 +776,6 @@ public class MainWindow {
         return answer.get();
     }
 
-    /**
-     * Hộp thoại Có/Không cho thao tác rủi ro; nút mặc định là "Không" để lỡ nhấn Enter cũng không làm gì.
-     * Gọi trên luồng JavaFX; trả về true khi người dùng chọn "Có".
-     */
     private static boolean confirm(Alert.AlertType type, String header, String text) {
         Alert a = new Alert(type, text, ButtonType.YES, ButtonType.NO);
         a.setHeaderText(header);
@@ -871,7 +785,6 @@ public class MainWindow {
         return a.showAndWait().orElse(ButtonType.NO) == ButtonType.YES;
     }
 
-    /** Đổi trạng thái kết nối rồi bật/tắt các ô và nút cho khớp (và theo quyền của tài khoản khi đã đăng nhập). */
     private void setState(ConnectionState newState, String role) {
         state = newState;
         boolean isConnected = newState == ConnectionState.CONNECTED;
@@ -919,7 +832,6 @@ public class MainWindow {
         updateShareButton();
     }
 
-    /** Chỉ chủ sở hữu (employee) hoặc file_manager chia sẻ được; server vẫn kiểm tra lại. */
     private boolean canShare() {
         List<String> roles = session.roles();
         return roles.isEmpty() || roles.stream().anyMatch(r ->
@@ -931,10 +843,6 @@ public class MainWindow {
         shareBtn.setDisable(!isConnected() || sel == null || !canShare());
     }
 
-    /**
-     * Hộp thoại chia sẻ: xem ACL hiện tại (SITE ACL), chọn nhiều người nhận (gợi ý qua SITE USERS)
-     * và cấp/thu hồi quyền (SITE SHARE). Mọi lệnh chạy trên luồng nền; hộp thoại không chặn cửa sổ chính.
-     */
     private void onShareClicked() {
         RemoteFile sel = selectedRemote();
         if (sel == null) {
@@ -951,7 +859,6 @@ public class MainWindow {
         Set<String> picked = new LinkedHashSet<>();
         FlowPane chips = new FlowPane(6, 6);
         ContextMenu suggest = new ContextMenu();
-        // số thứ tự lần gõ gần nhất, để bỏ kết quả gợi ý đến muộn của lần gõ cũ
         AtomicInteger querySeq = new AtomicInteger();
         Consumer<String> pick = name -> {
             picked.add(name);
@@ -970,7 +877,7 @@ public class MainWindow {
                 List<String> names = findUsers(q);
                 Platform.runLater(() -> {
                     if (seq != querySeq.get()) {
-                        return; // kết quả cũ, người dùng đã gõ tiếp
+                        return;
                     }
                     showSuggestions(suggest, userBox, names, picked, pick);
                 });
@@ -1000,7 +907,7 @@ public class MainWindow {
         applyBtn.setOnAction(e -> {
             String typed = userBox.getText().trim();
             if (!typed.isEmpty() && !typed.contains(" ")) {
-                picked.add(typed);   // gõ tên đầy đủ rồi bấm Áp dụng luôn
+                picked.add(typed);
                 userBox.clear();
                 renderChips(chips, picked);
             }
@@ -1018,7 +925,7 @@ public class MainWindow {
                 Platform.runLater(() -> {
                     result.setText(shown);
                     appendLog(shown);
-                    picked.removeAll(done);   // người lỗi giữ lại để thử lại
+                    picked.removeAll(done);
                     renderChips(chips, picked);
                     applyBtn.setDisable(false);
                 });
@@ -1029,7 +936,6 @@ public class MainWindow {
         dialog.show();
     }
 
-    /** Vẽ lại các "chip" người nhận đã chọn; bấm vào chip để bỏ người đó. */
     private static void renderChips(FlowPane chips, Set<String> picked) {
         chips.getChildren().clear();
         for (String u : picked) {
@@ -1042,7 +948,6 @@ public class MainWindow {
         }
     }
 
-    /** Chạy trên luồng nền: SITE USERS, lấy các dòng tên (bỏ dòng có mã trả lời); lỗi thì không gợi ý. */
     private List<String> findUsers(String query) {
         List<String> names = new ArrayList<>();
         try {
@@ -1056,7 +961,6 @@ public class MainWindow {
         return names;
     }
 
-    /** Điền menu gợi ý (bỏ người đã chọn) và hiện dưới ô nhập nếu ô còn đang được gõ. */
     private static void showSuggestions(ContextMenu suggest, TextField userBox, List<String> names,
                                         Set<String> picked, Consumer<String> pick) {
         suggest.getItems().clear();
@@ -1077,10 +981,6 @@ public class MainWindow {
         }
     }
 
-    /**
-     * Chạy trên luồng nền: gửi "SITE SHARE file user perm" cho từng người, ghi từng dòng kết quả vào
-     * {@code report}; trả về những người đã cấp thành công.
-     */
     private List<String> shareWith(String file, List<String> targets, String perm, StringBuilder report) {
         List<String> done = new ArrayList<>();
         for (String user : targets) {
@@ -1103,7 +1003,6 @@ public class MainWindow {
         return aclArea;
     }
 
-    /** Đưa lệnh SITE ACL vào hàng đợi luồng nền rồi hiện kết quả (hoặc lỗi) vào {@code aclArea}. */
     private void loadAcl(String file, TextArea aclArea) {
         worker.submit(() -> {
             String text;
@@ -1117,7 +1016,6 @@ public class MainWindow {
         });
     }
 
-    /** Bỏ mã trả lời ở dòng đầu/cuối của khối "213-ACL of ..." ... "213 End". */
     private static String aclText(String reply) {
         StringBuilder sb = new StringBuilder();
         for (String line : reply.split("\n")) {
@@ -1134,20 +1032,17 @@ public class MainWindow {
         return sb.toString().trim();
     }
 
-    /** LIST + PWD lại thư mục hiện tại trên máy chủ (thao tác rỗng của {@link #runRemote}). */
     private void refreshRemoteTable() {
         runRemote(() -> {
         });
     }
 
-    /** Xếp hàng tải lên từng thư mục (đệ quy) vào thư mục máy chủ đang xem. */
     private void uploadDirectories(List<Path> dirs) {
         for (Path d : dirs) {
             enqueue(transfers.uploadDirectory(remotePwd, d), "Tải thư mục " + d.getFileName(), null);
         }
     }
 
-    /** Hỏi tên rồi MKD trên máy chủ. */
     private void onMkdClicked() {
         TextInputDialog dialog = new TextInputDialog();
         dialog.setHeaderText("Tên thư mục mới");
@@ -1155,7 +1050,6 @@ public class MainWindow {
                 .ifPresent(name -> runRemote(() -> session.mkd(name)));
     }
 
-    /** Xác nhận một lần rồi xóa mọi mục đang chọn trên máy chủ (tệp: DELE, thư mục: RMD). */
     private void onDeleteClicked() {
         List<RemoteFile> items = selectedRemoteItems();
         if (items.isEmpty() || !confirm(Alert.AlertType.CONFIRMATION, "Xác nhận xóa", deleteQuestion(items))) {
@@ -1164,7 +1058,6 @@ public class MainWindow {
         runRemote(() -> deleteRemote(items));
     }
 
-    /** Câu hỏi xác nhận: nêu tên khi xóa một mục, nêu số lượng khi xóa nhiều mục. */
     private static String deleteQuestion(List<RemoteFile> items) {
         boolean anyDir = items.stream().anyMatch(RemoteFile::directory);
         String what = items.size() == 1
@@ -1175,10 +1068,6 @@ public class MainWindow {
                 + "\nThao tác này không thể hoàn tác.";
     }
 
-    /**
-     * Xóa lần lượt từng mục (chạy trên luồng duyệt). Một mục lỗi (vd không có quyền) không chặn các mục còn lại;
-     * cuối cùng gom các mục lỗi thành một thông báo.
-     */
     private void deleteRemote(List<RemoteFile> items) throws IOException {
         List<String> failed = new ArrayList<>();
         for (RemoteFile f : items) {
@@ -1198,7 +1087,6 @@ public class MainWindow {
         }
     }
 
-    /** Tải về mọi tệp đang chọn (mỗi tệp một mục hàng đợi); thư mục được bỏ qua vì chưa hỗ trợ tải đệ quy. */
     private void onDownloadClicked() {
         List<RemoteFile> files = selectedRemoteFiles();
         if (files.isEmpty()) {
@@ -1215,7 +1103,6 @@ public class MainWindow {
                 "Tải về " + sel.name(), null);
     }
 
-    /** Tải file máy chủ vào thư mục tạm (không đụng thư mục cục bộ đang xem) rồi mở. */
     private void openRemote(RemoteFile sel) {
         if (!isConnected() || transfers == null) {
             return;
@@ -1232,7 +1119,7 @@ public class MainWindow {
             return;
         }
         try {
-            Files.deleteIfExists(dest);   // luôn lấy bản mới nhất, không dùng bản mở lần trước
+            Files.deleteIfExists(dest);
         } catch (IOException ex) {
             showError(ex);
             return;
@@ -1254,15 +1141,10 @@ public class MainWindow {
         }
     }
 
-    /** Tải lên mọi mục đang chọn ở bảng cục bộ (tệp và thư mục). */
     private void onUploadClicked() {
         uploadPaths(selectedLocalItems().stream().map(f -> localDir.resolve(f.name())).toList());
     }
 
-    /**
-     * Xếp hàng tải lên mọi mục (từ nút Tải lên hoặc kéo thả, chọn nhiều): mỗi tệp một mục, mỗi thư mục một mục
-     * tải đệ quy. Thứ tự giữ nguyên như lúc chọn.
-     */
     private void uploadPaths(List<Path> paths) {
         List<Path> files = paths.stream().filter(Files::isRegularFile).toList();
         List<Path> dirs = paths.stream().filter(Files::isDirectory).toList();
@@ -1284,21 +1166,15 @@ public class MainWindow {
     }
 
 
-    /** Xếp hàng tải lên từng tệp vào thư mục máy chủ đang xem; mỗi tệp là một mục riêng trong hàng đợi. */
     private void uploadQueue(List<Path> files) {
         for (Path f : files) {
             enqueue(transfers.upload(remotePwd, f), "Tải lên " + f.getFileName(), null);
         }
     }
 
-    // ---------------- hàng đợi truyền (kết nối thứ hai) ----------------
 
-    /**
-     * Hàng đợi truyền cho tài khoản vừa đăng nhập. Kết nối truyền chỉ mở khi có mục đầu tiên, dùng lại máy chủ và
-     * tài khoản của kết nối duyệt; kết nối duyệt có TLS thì kết nối truyền cũng bắt buộc có TLS.
-     */
     private TransferQueue newTransferQueue(String host, int port, String user, String pass, boolean requireTls) {
-        int gen = queueGeneration;   // hàng đợi này thuộc phiên đăng nhập hiện tại
+        int gen = queueGeneration;
         return new TransferQueue(() -> {
             RemoteSession t = new FtpSession();
             t.setLogListener((dir, line) -> Platform.runLater(() ->
@@ -1317,10 +1193,6 @@ public class MainWindow {
             }));
     }
 
-    /**
-     * Đóng hàng đợi của phiên hiện tại (hủy mục đang chạy/đang chờ) và xóa danh sách khỏi giao diện, để người đăng
-     * nhập sau không thấy tệp của tài khoản trước. Gọi trên luồng JavaFX.
-     */
     private void closeTransfers() {
         queueGeneration++;
         if (transfers != null) {
@@ -1338,7 +1210,6 @@ public class MainWindow {
         }
     }
 
-    /** Ghi nhận mục vừa xếp hàng; {@code afterSuccess} (có thể null) chạy trên luồng JavaFX khi mục xong. */
     private void enqueue(TransferQueue.Job job, String label, Runnable afterSuccess) {
         jobLabels.put(job.id(), label);
         if (afterSuccess != null) {
@@ -1355,7 +1226,6 @@ public class MainWindow {
         return jobLabels.getOrDefault(job.id(), job.kind() + " " + job.remoteName());
     }
 
-    /** Mục đổi trạng thái/tiến độ (đã về luồng JavaFX): cập nhật bảng, thanh trạng thái; xong thì xử lý một lần. */
     private void onJobChanged(TransferQueue.Job job) {
         if (!jobs.contains(job)) {
             jobs.add(job);
@@ -1383,7 +1253,6 @@ public class MainWindow {
                 showError(job.error());
             }
         }
-        // nạp lại bảng đang xem nếu mục vừa xong đụng tới đúng thư mục đó
         if (job.kind() == TransferQueue.Kind.DOWNLOAD) {
             Path parent = job.localPath().getParent();
             if (parent != null && parent.equals(localDir)) {
@@ -1394,7 +1263,6 @@ public class MainWindow {
         }
     }
 
-    /** Thanh trạng thái theo mục đang chạy: nhãn, phần trăm, số mục còn chờ, nút Hủy. */
     private void updateStatusBar() {
         TransferQueue.Job running = null;
         int waiting = 0;
@@ -1439,7 +1307,6 @@ public class MainWindow {
         };
     }
 
-    /** Tốc độ trung bình của mục (đang chạy hoặc đã xong). */
     private static String speedText(TransferQueue.Job j) {
         long ms = j.elapsedMillis();
         if (ms <= 0 || j.done() <= 0) {
@@ -1486,7 +1353,6 @@ public class MainWindow {
         return queueTable;
     }
 
-    /** Đọc lại thư mục cục bộ hiện tại (đồng bộ, trên luồng JavaFX) và nạp vào bảng. */
     private void refreshLocalTable() {
         localPathField.setText(localDir.toString());
         boolean showHidden = showHiddenBox != null && showHiddenBox.isSelected();
@@ -1511,7 +1377,6 @@ public class MainWindow {
         localTable.setItems(items);
     }
 
-    // ---------------- tiện ích dựng giao diện, đổi tên, tạo thư mục ----------------
 
     private static Button iconButton(String text, String icon) {
         return new Button(text, Icons.of(icon));
@@ -1523,13 +1388,11 @@ public class MainWindow {
         return item;
     }
 
-    /** Mọi mục đang chọn ở bảng cục bộ, bỏ dòng "..". */
     private List<LocalFile> selectedLocalItems() {
         return localTable.getSelectionModel().getSelectedItems().stream()
                 .filter(f -> f != null && !f.name().equals(PARENT_DIR)).toList();
     }
 
-    /** Dòng đang chọn ở bảng cục bộ; dòng ".." coi như không chọn. */
     private LocalFile selectedLocal() {
         LocalFile sel = localTable.getSelectionModel().getSelectedItem();
         return sel == null || sel.name().equals(PARENT_DIR) ? null : sel;
@@ -1562,7 +1425,6 @@ public class MainWindow {
         });
     }
 
-    /** Hỏi tên mới; rỗng, trùng tên cũ hoặc chứa "/" thì coi như hủy. */
     private static Optional<String> askNewName(String current) {
         TextInputDialog dialog = new TextInputDialog(current);
         dialog.setHeaderText("Đổi tên \"" + current + "\"");
@@ -1597,9 +1459,7 @@ public class MainWindow {
         });
     }
 
-    // ---------------- kéo - thả ----------------
 
-    /** Tiêu đề bảng: kéo sang nửa bên kia để đổi chỗ hai bảng. */
     private Label panelTitle(String text) {
         Label title = new Label(text + "  ⇄");
         title.setCursor(Cursor.OPEN_HAND);
@@ -1616,7 +1476,6 @@ public class MainWindow {
         return title;
     }
 
-    /** Bộ lọc ở SplitPane để nhận thả tiêu đề kể cả khi con trỏ đang ở trên bảng (bảng có xử lý kéo-thả riêng). */
     private void setupPanelSwap() {
         split.addEventFilter(DragEvent.DRAG_OVER, e -> {
             if (draggedPanel != null) {
@@ -1642,14 +1501,12 @@ public class MainWindow {
         });
     }
 
-    /** Mũi tên trên nút tải lên/tải về luôn chỉ đúng hướng theo vị trí hiện tại của hai bảng. */
     private void updateTransferLabels() {
         boolean localLeft = split.getItems().get(0) == localBox;
         uploadBtn.setText(localLeft ? "Tải lên →" : "← Tải lên");
         downloadBtn.setText(localLeft ? "← Tải về" : "Tải về →");
     }
 
-    /** Kéo file từ bảng cục bộ sang bảng máy chủ = tải lên. */
     private void setupLocalDrag() {
         localTable.setOnDragDetected(e -> {
             List<LocalFile> sel = selectedLocalItems();
@@ -1663,7 +1520,6 @@ public class MainWindow {
             e.consume();
         });
         localTable.setOnDragDone(e -> draggedLocal = List.of());
-        // kéo file từ bảng máy chủ thả vào đây = tải về
         localTable.setOnDragOver(e -> {
             if (!draggedRemote.isEmpty()) {
                 e.acceptTransferModes(TransferMode.COPY);
@@ -1678,7 +1534,6 @@ public class MainWindow {
         });
     }
 
-    /** Bảng máy chủ nhận file kéo từ bảng cục bộ hoặc từ trình quản lý file của hệ điều hành. */
     private void setupRemoteDrop() {
         remoteTable.setOnDragDetected(e -> {
             List<RemoteFile> sel = selectedRemoteFiles();
@@ -1714,7 +1569,6 @@ public class MainWindow {
         });
     }
 
-    /** Thêm dòng nhật ký; chỉ tự cuộn xuống cuối khi người dùng đang ở cuối, đang kéo lên xem thì giữ nguyên vị trí. */
     private void appendLog(String line) {
         ScrollBar bar = null;
         for (Node n : logArea.lookupAll(".scroll-bar")) {
@@ -1730,7 +1584,6 @@ public class MainWindow {
         }
     }
 
-    /** Cột Tên: icon thư mục/loại file + tên; sắp xếp thư mục trước, ".." trên cùng. */
     private static <T> TableColumn<T, T> nameColumn(Function<T, String> name, Predicate<T> dir, double width) {
         TableColumn<T, T> c = new TableColumn<>("Tên");
         c.setCellValueFactory(d -> new ReadOnlyObjectWrapper<>(d.getValue()));
@@ -1755,7 +1608,6 @@ public class MainWindow {
         return c;
     }
 
-    /** Cột Kích thước: hiện dạng KB/MB/GB, sắp xếp theo số byte; thư mục để trống. */
     private static <T> TableColumn<T, T> sizeColumn(ToLongFunction<T> size, Predicate<T> dir, double width) {
         TableColumn<T, T> c = new TableColumn<>("Kích thước");
         c.setCellValueFactory(d -> new ReadOnlyObjectWrapper<>(d.getValue()));
@@ -1788,10 +1640,6 @@ public class MainWindow {
         return c;
     }
 
-    /**
-     * Chuột phải vào tiêu đề bảng -> chọn cột hiển thị (như Nautilus). Cột đầu (Tên) luôn hiện.
-     * Lựa chọn lưu vào Preferences theo từng bảng.
-     */
     private static <T> void installColumnChooser(TableView<T> table, String key) {
         ContextMenu menu = new ContextMenu();
         List<TableColumn<T, ?>> cols = List.copyOf(table.getColumns());
@@ -1806,13 +1654,11 @@ public class MainWindow {
         cols.forEach(c -> c.setContextMenu(menu));
     }
 
-    /** Phần mở rộng (chữ thường) cho cột "Phần mở rộng"; thư mục, tệp ẩn kiểu ".bashrc" thì rỗng. */
     private static String extensionOf(String name, boolean dir) {
         int i = name.lastIndexOf('.');
         return dir || i <= 0 || i == name.length() - 1 ? "" : name.substring(i + 1).toLowerCase();
     }
 
-    /** Đọc thuộc tính một tệp cục bộ; hệ không có POSIX (Windows) thì để trống quyền/nhóm. */
     private static LocalFile readLocalFile(Path p, String name) throws IOException {
         BasicFileAttributes a;
         String perms = "";
@@ -1841,7 +1687,6 @@ public class MainWindow {
         return Formats.DATE_TIME.format(t.toInstant().atZone(ZoneId.systemDefault()));
     }
 
-    /** Một dòng của bảng cục bộ; thời gian đã định dạng sẵn, quyền/chủ/nhóm rỗng nếu hệ không hỗ trợ POSIX. */
     public record LocalFile(String name, boolean directory, long size, String modified,
                             String permissions, String owner, String group, String created) {
     }

@@ -20,10 +20,6 @@ import ftpclient.net.TransferQueue;
 import ftpclient.net.TransferQueue.Job;
 import ftpclient.net.TransferQueue.State;
 
-/**
- * Kiểm thử chức năng của hàng đợi truyền 2 kết nối (chạy mặc định với {@code mvn test}, mỗi test vài trăm ms).
- * Dùng {@link FakeFtpServer} nên không cần server thật.
- */
 class TransferQueueTest {
 
     private FakeFtpServer server;
@@ -86,14 +82,13 @@ class TransferQueueTest {
         assertEquals(State.DONE, dir.state(), String.valueOf(dir.error()));
         assertEquals(10L, server.uploads.get("/w/proj/readme.md"));
         assertEquals(20L, server.uploads.get("/w/proj/src/Main.java"));
-        // mục sau vẫn rơi đúng /w: kết nối truyền đã CDUP về chỗ cũ
         assertEquals(State.DONE, after.state());
         assertEquals(5L, server.uploads.get("/w/z.txt"));
     }
 
     @Test
     void cancelQueuedJob_isSkipped(@TempDir Path tmp) throws Exception {
-        server.addFile("slow.bin", 2_000_000).rate(4_000_000); // ~0.5 s
+        server.addFile("slow.bin", 2_000_000).rate(4_000_000);
         Job first = queue.download("/", "slow.bin", tmp.resolve("1.bin"), 2_000_000);
         Job second = queue.download("/", "slow.bin", tmp.resolve("2.bin"), 2_000_000);
         second.cancel();
@@ -105,7 +100,7 @@ class TransferQueueTest {
 
     @Test
     void cancelRunningJob_stopsAndQueueContinues(@TempDir Path tmp) throws Exception {
-        server.addFile("big.bin", 50_000_000).addFile("small.bin", 1000).rate(5_000_000); // big ~10 s
+        server.addFile("big.bin", 50_000_000).addFile("small.bin", 1000).rate(5_000_000);
         Job big = queue.download("/", "big.bin", tmp.resolve("big.bin"), 50_000_000);
         Job small = queue.download("/", "small.bin", tmp.resolve("small.bin"), 1000);
         while (big.done() == 0) {
@@ -125,7 +120,7 @@ class TransferQueueTest {
         server.addFile("f.bin", 1000);
         queue.download("/", "f.bin", tmp.resolve("1.bin"), 1000);
         await();
-        server.dropAllConnections();   // giả lập server ngắt kết nối rảnh
+        server.dropAllConnections();
         Thread.sleep(100);
         Job again = queue.download("/", "f.bin", tmp.resolve("2.bin"), 1000);
         await();
@@ -135,7 +130,7 @@ class TransferQueueTest {
 
     @Test
     void browseStaysResponsive_whileTransferRunsOnSecondConnection(@TempDir Path tmp) throws Exception {
-        server.addFile("big.bin", 20_000_000).rate(10_000_000); // ~2 s
+        server.addFile("big.bin", 20_000_000).rate(10_000_000);
         RemoteSession browse = login();
         Job big = queue.download("/", "big.bin", tmp.resolve("big.bin"), 20_000_000);
         while (big.state() != State.RUNNING || big.done() == 0) {

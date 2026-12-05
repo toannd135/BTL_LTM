@@ -4,7 +4,6 @@ import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.util.List;
 
-/** A real scanner subprocess with a chosen exit code, independent of shell availability. */
 public final class ScannerStub {
     private ScannerStub() {
     }

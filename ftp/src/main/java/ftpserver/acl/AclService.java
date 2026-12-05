@@ -13,27 +13,8 @@ import java.util.Map;
 import ftpserver.auth.User;
 import ftpserver.db.Database;
 
-/**
- * Phan quyen theo tep/thu muc (bang file_owner, file_acl). Duong dan la duong dan ao tinh tu root.dir.
- * Chi xu ly ACL theo tep; viec vai tro nao duoc lam hanh dong gi (RBAC) va ngoai le file:manage/break-glass nam o ClientSession.
- * Quyen hieu luc cua mot user tren mot duong dan:
- * <ul>
- *   <li>tep khong co chu so huu (tep cu): WRITE (khong han che them);</li>
- *   <li>chu so huu tep hoac bat ky thu muc cha nao: WRITE (nhu Google Drive);</li>
- *   <li>con lai: muc cao nhat duoc cap tren tep hoac thu muc cha;</li>
- *   <li>khong co nhung duoc cap quyen tren mot muc ben trong: READ (chi thay va vao duoc thu muc de di toi muc da
- *       chia se, vd /home/toan khi toan chia se /home/toan/a.txt; danh sach van loc theo tung muc);</li>
- *   <li>khong co gi: null (khong thay, khong truy cap).</li>
- * </ul>
- * Tai khoan chi doc khong bao gio vuot qua DOWNLOAD. Loi CSDL khi kiem tra quyen = tu choi.
- *
- * <p>Bat bien: khoa trong file_owner/file_acl la duong dan ao dang "/a/b" tinh tu root.dir (ket qua
- * {@code PathResolver.toVirtualPath}), khong phai duong dan that tren dia hay tinh tu home cua user. Cac lenh
- * DELE/RMD/RNTO phai goi {@link #removeTree}/{@link #moveTree} de ban ghi di theo tep.
- */
 public class AclService {
 
-    /** Bang co cot path can cap nhat khi xoa/doi ten ca cay. */
     private static final String[] TREE_TABLES = {"file_owner", "file_acl"};
 
     private final Database db;
@@ -42,7 +23,6 @@ public class AclService {
         this.db = db;
     }
 
-    /** "/a/b/c" -> ["/a/b/c", "/a/b", "/a"] (tu chinh no len tren, khong gom "/"). */
     static List<String> chain(String path) {
         List<String> ancestors = new ArrayList<>();
         String current = path;
@@ -54,12 +34,10 @@ public class AclService {
         return ancestors;
     }
 
-    /** "?,?,..." cho menh de IN voi n tham so. */
     private static String marks(int n) {
         return String.join(",", Collections.nCopies(n, "?"));
     }
 
-    /** Chu so huu gan nhat; null neu tep khong thuoc quyen kiem soat nao. */
     public String ownerOf(String path) {
         try (Connection c = db.open()) {
             return ownerOf(c, path);
@@ -94,7 +72,6 @@ public class AclService {
         }
     }
 
-    /** Quyen hieu luc cua user tren path; null = khong co quyen gi (tep an voi user nay). */
     public Perm effective(User user, String path) {
         if (user == null) {
             return null;
@@ -120,7 +97,6 @@ public class AclService {
         }
     }
 
-    /** Muc quyen cao nhat duoc cap cho user tren path hoac thu muc cha; null neu khong co. */
     private static Perm bestGrant(Connection c, String username, String path) throws SQLException {
         List<String> chain = chain(path);
         if (chain.isEmpty()) {
@@ -145,7 +121,6 @@ public class AclService {
         }
     }
 
-    /** true neu user duoc cap quyen tren mot muc nam ben trong path (de duyet toi muc duoc chia se). */
     private static boolean hasGrantBelow(Connection c, String username, String path) throws SQLException {
         try (PreparedStatement ps = c.prepareStatement(
                 "SELECT 1 FROM file_acl WHERE username = ? AND path LIKE ? ESCAPE '\\'")) {
@@ -158,13 +133,11 @@ public class AclService {
         }
     }
 
-    /** true neu quyen hieu luc cua user tren path du cho {@code need}. */
     public boolean allows(User user, String path, Perm need) {
         Perm effective = effective(user, path);
         return effective != null && effective.covers(need);
     }
 
-    /** Chi chu so huu moi duoc chia se (nguoi co file:manage di qua ClientSession). */
     public boolean isOwner(User user, String path) {
         if (user == null) {
             return false;
@@ -177,10 +150,6 @@ public class AclService {
         }
     }
 
-    /**
-     * Giong Google Drive: chu so huu mot thu muc toan quyen voi moi thu ben trong, ke ca tep nguoi khac tao trong do.
-     * Vi vay kiem tra user co so huu tep hoac bat ky thu muc cha nao, khong chi chu so huu gan nhat.
-     */
     private static boolean ownsAncestor(Connection c, String username, String path) throws SQLException {
         List<String> chain = chain(path);
         if (chain.isEmpty()) {
@@ -198,7 +167,6 @@ public class AclService {
         }
     }
 
-    /** Ghi chu so huu cho tep/thu muc moi; bo qua neu da co. */
     public void recordOwner(String path, String owner) {
         try (Connection c = db.open(); PreparedStatement ps = c.prepareStatement(
                 "INSERT INTO file_owner(path, owner) VALUES (?, ?) ON CONFLICT DO NOTHING")) {
@@ -210,7 +178,6 @@ public class AclService {
         }
     }
 
-    /** true neu tai khoan ton tai va dang bat; loi CSDL = false. */
     public boolean userExists(String username) {
         try (Connection c = db.open(); PreparedStatement ps = c.prepareStatement(
                 "SELECT 1 FROM users WHERE username = ? AND enabled = 1")) {
@@ -223,7 +190,6 @@ public class AclService {
         }
     }
 
-    /** Goi y ten nguoi dung de chia se: khop tien to, chi tai khoan dang bat, tru `exclude`; toi da `limit` ket qua. */
     public List<String> searchUsers(String prefix, String exclude, int limit) {
         String escaped = escapeLike(prefix);
         try (Connection c = db.open(); PreparedStatement ps = c.prepareStatement(
@@ -244,7 +210,6 @@ public class AclService {
         }
     }
 
-    /** Cap (hoac doi) quyen cho user tren path (upsert ON CONFLICT). */
     public void grant(String path, String username, Perm perm, String grantedBy) throws SQLException {
         try (Connection c = db.open(); PreparedStatement ps = c.prepareStatement(
                 "INSERT INTO file_acl(path, username, perm, granted_by) VALUES (?, ?, ?, ?) "
@@ -257,7 +222,6 @@ public class AclService {
         }
     }
 
-    /** Thu hoi quyen da cap truc tiep tren path (khong anh huong quyen thua ke tu thu muc cha). */
     public void revoke(String path, String username) throws SQLException {
         try (Connection c = db.open(); PreparedStatement ps = c.prepareStatement(
                 "DELETE FROM file_acl WHERE path = ? AND username = ?")) {
@@ -267,7 +231,6 @@ public class AclService {
         }
     }
 
-    /** Danh sach quyen da cap tren dung path nay (khong gom quyen thua ke). */
     public Map<String, Perm> grants(String path) throws SQLException {
         Map<String, Perm> byUser = new LinkedHashMap<>();
         try (Connection c = db.open(); PreparedStatement ps = c.prepareStatement(
@@ -282,7 +245,6 @@ public class AclService {
         return byUser;
     }
 
-    /** Xoa moi ban ghi cua path va cac muc ben duoi (sau DELE/RMD). */
     public void removeTree(String path) {
         String like = escapeLike(path) + "/%";
         try (Connection c = db.open()) {
@@ -299,7 +261,6 @@ public class AclService {
         }
     }
 
-    /** Doi ten/di chuyen: ban ghi cua path va cac muc ben duoi di theo. */
     public void moveTree(String from, String to) {
         String like = escapeLike(from) + "/%";
         try (Connection c = db.open()) {
@@ -318,7 +279,6 @@ public class AclService {
         }
     }
 
-    /** Thoat ky tu dac biet cua LIKE (dung voi ESCAPE '\\'). */
     private static String escapeLike(String s) {
         return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }

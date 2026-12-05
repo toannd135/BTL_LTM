@@ -15,7 +15,6 @@ import org.junit.jupiter.api.Test;
 
 class ClamdClientTest {
 
-    /** clamd gia: doc "zINSTREAM\0" + cac chunk, tra loi theo noi dung. */
     private static final class FakeClamd implements AutoCloseable {
         final ServerSocket server;
         final ByteArrayOutputStream received = new ByteArrayOutputStream();
@@ -48,7 +47,7 @@ class ClamdClientTest {
     }
 
     @Test void clean_sendsAllBytesInChunks() throws Exception {
-        byte[] data = new byte[150_000]; // > 2 chunk 64 KB
+        byte[] data = new byte[150_000];
         java.util.Arrays.fill(data, (byte) 7);
         try (FakeClamd f = new FakeClamd("stream: OK")) {
             ClamdClient.Result r = f.client().scan(new ByteArrayInputStream(data));

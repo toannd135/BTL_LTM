@@ -51,17 +51,15 @@ class ScanServiceTest {
         assertEquals("file is infected", svc.blockReason("/a.txt"));
 
         ScanService clean = new ScanService(db, ScannerStub.command(0), true);
-        clean.runScan("/a.txt", f, sha(db, "/a.txt")); // ghi de trang thai thanh CLEAN
+        clean.runScan("/a.txt", f, sha(db, "/a.txt"));
         assertNull(clean.blockReason("/a.txt"));
     }
 
-    /** Real ClamAV via the configured daemon, or a local clamscan installation. */
     @Test
     void realClamAvDetectsEicar(@TempDir Path tmp) throws Exception {
         String endpoint = System.getenv("FTP_TEST_CLAMD");
         if (endpoint != null && !endpoint.isBlank()) {
             ClamdClient clamd = ClamdClient.parse(endpoint, 30_000);
-            // Stream the test sample in memory so host antivirus cannot remove a test fixture.
             byte[] eicar = ("X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*")
                     .getBytes(java.nio.charset.StandardCharsets.US_ASCII);
             assertEquals(ClamdClient.Verdict.INFECTED,
@@ -77,7 +75,7 @@ class ScanServiceTest {
         Path eicar = Files.writeString(tmp.resolve("eicar.txt"),
                 "X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*");
         Path ok = Files.writeString(tmp.resolve("ok.txt"), "hello");
-        new ScanService(db, List.of(), true).onUpload("/eicar.txt", eicar); // dang ky, khong quet nen
+        new ScanService(db, List.of(), true).onUpload("/eicar.txt", eicar);
         new ScanService(db, List.of(), true).onUpload("/ok.txt", ok);
         svc.runScan("/eicar.txt", eicar, sha(db, "/eicar.txt"));
         svc.runScan("/ok.txt", ok, sha(db, "/ok.txt"));
@@ -90,17 +88,17 @@ class ScanServiceTest {
         Path f = Files.writeString(tmp.resolve("a.txt"), "v1");
         Database db = db(tmp);
         ScanService scanner = new ScanService(db, ScannerStub.command(0), true);
-        ScanService noScanner = new ScanService(db, List.of(), true); // onUpload khong tu chay quet nen test xac dinh
+        ScanService noScanner = new ScanService(db, List.of(), true);
         noScanner.onUpload("/a.txt", f);
         scanner.runScan("/a.txt", f, sha(db, "/a.txt"));
         assertNull(scanner.blockReason("/a.txt"));
 
         String oldSha = sha(db, "/a.txt");
         Files.writeString(f, "v2 different");
-        noScanner.onUpload("/a.txt", f); // ghi de: quay ve PENDING
+        noScanner.onUpload("/a.txt", f);
         assertEquals("file is pending malware scan", noScanner.blockReason("/a.txt"));
 
-        scanner.runScan("/a.txt", f, oldSha); // ket qua quet cua noi dung cu khong duoc ap len tep moi
+        scanner.runScan("/a.txt", f, oldSha);
         assertEquals("file is pending malware scan", noScanner.blockReason("/a.txt"));
     }
 
@@ -128,7 +126,6 @@ class ScanServiceTest {
         }
     }
 
-    /** clamd gia tra loi FOUND/OK: tep nhiem bi xoa khoi kho + bao ten mau, tep sach duoc giu. */
     @Test
     void infectedUploadIsDeletedAndReported(@TempDir Path tmp) throws Exception {
         ftpserver.fs.FileStore store = new ftpserver.fs.LocalFileStore(tmp);
@@ -166,7 +163,6 @@ class ScanServiceTest {
         });
     }
 
-    /** Co thu muc cach ly: tep nhiem bi dua ra khoi cay FTP, status QUARANTINED + quarantine_path, van bi chan. */
     @Test
     void infectedUploadIsQuarantinedWhenStoreSupportsIt(@TempDir Path tmp) throws Exception {
         Path root = Files.createDirectories(tmp.resolve("root"));
@@ -191,23 +187,19 @@ class ScanServiceTest {
         assertEquals("file is quarantined", new ScanService(db, List.of(), false).blockReason("/bad.txt"));
     }
 
-    /** Quet nen bang scan.command tren tep trong kho: nhiem -> cach ly. */
     @Test
     void backgroundCommandScanQuarantines(@TempDir Path tmp) throws Exception {
         Path root = Files.createDirectories(tmp.resolve("root"));
         ftpserver.fs.FileStore store = new ftpserver.fs.LocalFileStore(root, tmp.resolve("q"));
         Path f = Files.writeString(root.resolve("v.bin"), "virus");
         Database db = db(tmp);
-        new ScanService(db, List.of(), true).onUpload("/v.bin", store, f); // chi dang ky PENDING
+        new ScanService(db, List.of(), true).onUpload("/v.bin", store, f);
         ScanService svc = new ScanService(db, ScannerStub.command(1), true);
         svc.runScan("/v.bin", f, sha(db, "/v.bin"), store, f);
         assertEquals(false, Files.exists(f));
         assertEquals("file is quarantined", svc.blockReason("/v.bin"));
     }
 
-    /**
-     * Quet lai dinh ky: tep CLEAN quet tu lau (chu ky moi nay moi nhan ra) bi cach ly; tep CLEAN vua quet khong bi quet lai.
-     */
     @Test
     void rescanDueQuarantinesStaleCleanFile_skipsFreshOne(@TempDir Path tmp) throws Exception {
         Path root = Files.createDirectories(tmp.resolve("root"));
@@ -224,7 +216,7 @@ class ScanServiceTest {
         }
         int scanned;
         try (var s1 = new java.net.ServerSocket(0, 1, java.net.InetAddress.getLoopbackAddress())) {
-            fakeReply(s1, "stream: Win.Test.ZeroDay FOUND"); // chi mot ket noi: neu quet ca fresh.txt se loi
+            fakeReply(s1, "stream: Win.Test.ZeroDay FOUND");
             ScanService svc = new ScanService(db, new ClamdClient("127.0.0.1", s1.getLocalPort(), 5000), true);
             scanned = svc.rescanDue(store, v -> root.resolve(v.substring(1)), 7, 100);
         }

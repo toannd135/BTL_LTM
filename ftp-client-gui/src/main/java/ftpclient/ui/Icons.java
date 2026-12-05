@@ -6,7 +6,6 @@ import javafx.scene.Node;
 import javafx.scene.shape.FillRule;
 import javafx.scene.shape.SVGPath;
 
-/** Icon 16x16 vẽ bằng SVGPath (không cần tệp ảnh); màu lấy từ CSS lớp .btn-icon. */
 final class Icons {
 
     private static final Map<String, String> PATHS = Map.ofEntries(
@@ -24,7 +23,6 @@ final class Icons {
 
     private Icons() {}
 
-    /** @param name khóa trong {@link #PATHS} (vd "upload", "delete") */
     static Node of(String name) {
         SVGPath icon = new SVGPath();
         icon.setContent(PATHS.get(name));

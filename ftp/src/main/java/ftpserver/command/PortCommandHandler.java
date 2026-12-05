@@ -10,18 +10,10 @@ import ftpserver.core.FtpReply;
 import ftpserver.core.SessionState;
 import ftpserver.data.DataConnection;
 
-/**
- * PORT h1,h2,h3,h4,p1,p2: che do chu dong, server se noi toi dia chi client chi dinh khi truyen du lieu.
- *
- * <p>Can dang nhap. Dia chi phai trung IP cua kenh dieu khien (chong tan cong FTP bounce).
- * Tra loi: 200 khi ghi nhan; 501 neu sai cu phap, so ngoai 0..255 hoac IP khac kenh dieu khien.
- */
 public final class PortCommandHandler implements CommandHandler {
 
-    /** Bon byte IP va hai byte cong. */
     private static final int FIELD_COUNT = 6;
     private static final int MAX_BYTE_VALUE = 255;
-    /** port = p1 * 256 + p2. */
     private static final int PORT_BYTE_BASE = 256;
 
     @Override public boolean requiresAuth()  { return true; }

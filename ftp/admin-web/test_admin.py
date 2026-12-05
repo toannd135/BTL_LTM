@@ -1,8 +1,3 @@
-"""Kiem thu trang admin: python test_admin.py (can fastapi, httpx). Tu dung CSDL tam tu cac tep migration SQL.
-Can PostgreSQL: dat ADMIN_TEST_PG_URL=postgresql://u:p@host:port/db
-(CANH BAO: test XOA SACH schema public cua DB do roi ap lai migration).
-Cai dependency: pip install -r requirements-test.txt.
-Mac dinh gia lap ket qua scanner; ADMIN_TEST_CLAMAV=1 bat kiem thu EICAR voi ClamAV that."""
 import os, re, sys, tempfile
 from pathlib import Path
 from unittest.mock import patch
@@ -52,7 +47,6 @@ def roles_of(name):
     with db.db() as d:
         return {(r["role"], r["scope"]) for r in d.execute("SELECT role, scope FROM user_roles WHERE username=?", (name,))}
 
-# Moi template Jinja phai dich duoc (bat som loi cu phap, vd formatter HTML lam mat dau "}}")
 import jinja2
 _bad = []
 for _t in sorted((here / "templates").glob("*.html")):
@@ -76,7 +70,6 @@ c.post("/login", data={"username": "admin", "password": "admin", "csrf": token(c
 r = c.get("/")
 check("admin vao duoc dashboard", r.status_code == 200 and "Dashboard" in r.text)
 
-# users
 t = token(c, "/users")
 c.post("/users", data={"username": "sv2", "password": "pw1234", "role": "employee", "scope": "/", "home": "/sv2", "csrf": t})
 check("tao user sv2", "sv2" in c.get("/users").text)
@@ -122,11 +115,10 @@ with db.db() as d:
     check("khong khoa duoc admin cuoi cung/chinh minh", d.execute("SELECT enabled FROM users WHERE username='admin'").fetchone()[0] == 1)
 c.post("/users/admin/roles/remove", data={"role": "system_admin", "scope": "/", "csrf": t})
 check("khong tu go system_admin cua chinh minh / admin cuoi", ("system_admin", "/") in roles_of("admin"))
-# tao admin2 (system_admin) roi go -> admin la system_admin cuoi; admin2 thu go system_admin cua admin
 c.post("/users", data={"username": "admin2", "password": "pw1234", "role": "system_admin", "csrf": t})
 c.post("/users/admin2/roles/remove", data={"role": "system_admin", "scope": "/", "csrf": t})
 check("go system_admin cua nguoi khac khi con admin khac", ("system_admin", "/") not in roles_of("admin2"))
-with db.db() as d:  # tam cho file_manager quyen role:manage de admin2 (khong phai system_admin) thu go admin cuoi
+with db.db() as d:
     d.execute("INSERT INTO role_permissions(role, permission) VALUES ('file_manager','role:manage')")
 c.post("/users/admin2/roles", data={"role": "file_manager", "scope": "/", "csrf": t})
 c2 = login_as("admin2", "pw1234")
@@ -141,7 +133,6 @@ c2 = login_as("admin2", "pw1234")
 check("admin2 khong dang nhap lai duoc", c2.get("/").status_code == 303)
 c3 = login_as("aud2", "pw1234")
 check("aud2 (security_auditor) vao duoc", c3.get("/").status_code == 200)
-# khoa kiem toan vien bi cam (SoD) -> kiem tra "bi da khoi phien" bang mot system_admin khac
 c.post("/users", data={"username": "admin3", "password": "pw1234", "role": "system_admin", "csrf": t})
 c4 = login_as("admin3", "pw1234")
 check("admin3 (system_admin) vao duoc", c4.get("/").status_code == 200)
@@ -149,7 +140,6 @@ c.post("/users/admin3/toggle", data={"csrf": t})
 check("tai khoan bi khoa bi da khoi phien web", c4.get("/").status_code == 303)
 c.post("/users/admin3/toggle", data={"csrf": t})
 
-# ---- chong leo thang dac quyen: tu gan/go vai tro, SoD, reset mat khau / khoa tai khoan dac quyen ----
 def fails(event, reason):
     with db.db() as d:
         return d.execute("SELECT COUNT(*) FROM audit_events WHERE event=? AND result='FAIL' AND detail LIKE ?",
@@ -196,7 +186,7 @@ check("admin khoa kiem toan vien bi tu choi + audit FAIL", enabled("aud2") == 1 
 was = enabled("sv2"); c.post("/users/sv2/toggle", data={"csrf": t})
 check("khoa/mo khoa nhan vien van duoc", enabled("sv2") == 1 - was)
 c.post("/users/sv2/toggle", data={"csrf": t})
-with db.db() as d:  # mo khoa kiem toan vien van duoc
+with db.db() as d:
     d.execute("UPDATE users SET enabled=0 WHERE username='aud2'")
 c.post("/users/aud2/toggle", data={"csrf": t})
 check("mo khoa kiem toan vien van duoc", enabled("aud2") == 1)
@@ -215,19 +205,15 @@ c.post("/users/sv/password", data={"password": "moi1234", "csrf": t})
 with db.db() as d:
     check("dat lai mat khau", security.verify_password("moi1234", d.execute("SELECT password_hash FROM users WHERE username='sv'").fetchone()[0]))
 
-# files
 real_clamav = os.environ.get("ADMIN_TEST_CLAMAV") == "1"
 if real_clamav and not (config.CLAMD or shutil.which("clamscan") or shutil.which("clamdscan")):
     sys.exit("ADMIN_TEST_CLAMAV=1 requires ClamAV (FTP_CLAMD, clamscan or clamdscan)")
 (config.ROOT / "sv" / "ok.txt").write_text("hello")
-# The regular workflow test uses inert content so host antivirus cannot remove its fixture.
-# Opt in to the real engine test in an environment prepared for EICAR.
 sample = (r"X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"
           if real_clamav else "quarantine workflow fixture")
 (config.ROOT / "sv" / "eicar.txt").write_text(sample)
 t = token(c, "/files")
 for storage_error in (PermissionError("Test storage unavailable"), storage.StorageError("Test storage unavailable")):
-    # Let one INSERT succeed before the next file fails, to verify transaction rollback.
     with patch.object(config.STORE, "sha256", side_effect=["0" * 64, storage_error]):
         response = c.post("/files/sync", data={"csrf": t})
     with db.db() as d:
@@ -269,7 +255,7 @@ check("V010: admin thay nut Khoi phuc (scan:restore) nhung khong thay Xoa han (s
       f"/files/{fid}/restore" in fq_admin and f"/files/{fid}/delete" not in fq_admin)
 check("V010: admin khong co scan:purge -> POST xoa han 403, tep van con",
       c.post(f"/files/{fid}/delete", data={"csrf": t}).status_code == 403 and any(config.QUARANTINE.iterdir()))
-with db.db() as d:  # quy trinh dac biet: cap tam scan:purge cho system_admin
+with db.db() as d:
     d.execute("INSERT INTO role_permissions(role, permission) VALUES ('system_admin', 'scan:purge')")
 c.post(f"/files/{fid}/delete", data={"csrf": t})
 check("xoa han tep cach ly (khi duoc cap tam scan:purge)", not any(config.QUARANTINE.iterdir()))
@@ -280,7 +266,6 @@ c.post("/files/sync", data={"csrf": t})
 with db.db() as d:
     check("tep doi noi dung quay ve PENDING", d.execute("SELECT status FROM files WHERE path='/sv/ok.txt'").fetchone()[0] == "PENDING")
 
-# phan trang
 with db.db() as d:
     for i in range(45):
         d.execute("INSERT INTO users(username, password_hash, role, home) VALUES (?,?,?,?)", (f"bulk{i:02d}", "x", "user", "/"))
@@ -299,7 +284,6 @@ with db.db() as d:
         d.execute("INSERT INTO files(path,size,mtime,sha256,status) VALUES (?,?,?,?,?)", (f"bulk/{i}.bin", 1, 1, "0" * 64, "PENDING"))
 fp = c.get("/files?status=PENDING&page=2&per_page=10").text
 check("files: loc + phan trang giu bo loc trong link", "status=PENDING" in fp and "page=3" in fp and count(fp, "/scan") == 10)
-# auditor: chi xem nhat ky / ket qua quet
 check("admin (system_admin) khong co audit:view -> /audit 403", c.get("/audit").status_code == 403)
 a = login_as("auditor", "auditor")
 check("auditor dang nhap duoc", a.get("/").status_code == 200)
@@ -322,13 +306,12 @@ with db.db() as d:
     ts = d.execute("SELECT ts FROM audit_events ORDER BY id DESC LIMIT 1").fetchone()[0]
 check("audit() ghi vao audit_events, ts ISO UTC mili-giay", n_file == 60 and re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z", ts))
 check("audit() van ghi them audit.log", config.AUDIT_LOG.read_text().count("event=UPLOAD") == 60)
-with db.db() as d:  # su kien do Java ghi (Instant.toString nano-giay)
+with db.db() as d:
     d.execute("INSERT INTO audit_events(ts, session, ip, username, event, result, detail) VALUES "
               "('2026-10-30T01:02:03.123456789Z','s42','10.0.0.9','sv','DOWNLOAD','OK','/sv/java-ghi.txt bytes=5')")
 jp = a.get("/audit?user=sv&event=DOWNLOAD").text
 check("audit hien su kien do Java ghi", "java-ghi.txt" in jp and "10.0.0.9" in jp and "2026-10-30T01:02:03.123Z" in jp)
 
-# audit
 page = a.get("/audit?user=admin").text
 check("audit hien thao tac quan tri", "ADMIN_CREATE_USER" in page and "ADMIN_FILE_QUARANTINE" in page and "ADMIN_GRANT_ROLE" in page)
 check("audit loc theo su kien", ">ADMIN_CREATE_USER</code>" not in a.get("/audit?event=ADMIN_LOGIN").text and ">ADMIN_LOGIN</code>" in a.get("/audit?event=ADMIN_LOGIN").text)
@@ -337,7 +320,6 @@ check("dashboard auditor co bieu do hoat dong 24h", "activityChart" in d and '"L
 check("dashboard admin khong hien nhat ky (khong co audit:view)", "activityChart" not in c.get("/").text)
 check("audit web ghi IP trinh duyet that", auditlog.read_audit(1, event="ADMIN_LOGIN")[0]["ip"] == "testclient")
 
-# dashboard: dung luong, luu luong, top nguoi dung / IP, chon khoang thoi gian
 from datetime import datetime as _dt, timedelta as _td, timezone as _tz
 check("fmt_bytes doi don vi", web.fmt_bytes(0) == "0 B" and web.fmt_bytes(1536) == "1.5 KB" and web.fmt_bytes(5 * 1024**3) == "5.0 GB")
 check("iso_utc: kieu SQL -> ISO Z, ISO nano -> mili", web.iso_utc("2026-11-11 08:00:00") == "2026-11-11T08:00:00Z"
@@ -352,9 +334,9 @@ t0, w0, m0 = stats.traffic_since(s24), stats.traffic_since(s7), stats.traffic_si
 ev(ago(minutes=5), "alice", "UPLOAD", "OK", "/sv/a.bin bytes=2048")
 ev(ago(minutes=4), "alice", "UPLOAD", "OK", "/sv/b.bin bytes=2048 mode=append")
 ev(ago(minutes=3), "zbob", "DOWNLOAD", "OK", "/sv/a.bin bytes=1048576 mode=resume@10")
-ev(ago(minutes=2), "zbob", "DOWNLOAD", "FAIL", "/sv/a.bin aborted after 500 bytes")   # loi: khong tinh
-ev(ago(days=3), "carol", "UPLOAD", "OK", "/sv/c.bin bytes=7000")                     # chi trong 7 ngay
-ev(ago(days=10), "dave", "UPLOAD", "OK", "/sv/d.bin bytes=900000")                   # chi trong 30 ngay
+ev(ago(minutes=2), "zbob", "DOWNLOAD", "FAIL", "/sv/a.bin aborted after 500 bytes")
+ev(ago(days=3), "carol", "UPLOAD", "OK", "/sv/c.bin bytes=7000")
+ev(ago(days=10), "dave", "UPLOAD", "OK", "/sv/d.bin bytes=900000")
 for i in range(6):
     ev(ago(minutes=10 + i), f"guess{i}", "LOGIN", "FAIL", "bad password", ip="203.0.113.7")
 ev(ago(minutes=20), "sv", "LOGIN", "FAIL", "bad password", ip="192.0.2.50")
@@ -384,26 +366,22 @@ check("storage_stats khop tong bang files", st["count"] == real[0] and st["bytes
 dc = c.get("/").text
 check("dashboard admin (scan:manage) co dung luong luu tru, khong co luu luong (khong audit:view)",
       "Dung lượng lưu trữ" in dc and 'id="topStorage"' in dc and "alice" in dc and "Lưu lượng truyền" not in dc)
-# trang Tep: chu so huu, tim kiem
 fq = c.get("/files?q=OK.TXT").text
 check("files: tim khong phan biet hoa thuong + cot chu so huu", "/sv/ok.txt" in fq and "alice" in fq and "bulk/" not in fq)
 check("files: ky tu % trong o tim khong khop tat ca", "Không có tệp khớp" in c.get("/files?q=%25").text)
 fb = c.get("/files?q=bulk&per_page=10").text
 check("files: phan trang giu tu khoa tim", "q=bulk" in fb and "page=2" in fb and count(fb, "/scan") == 10)
-# trang Nguoi dung: dang nhap lan cuoi
 ts_login = ago(minutes=1)
 ev(ts_login, "auditor", "LOGIN", "OK", "ftp login")
 ev(ago(days=2), "auditor", "LOGIN", "OK", "ftp login")
 up = c.get("/users?per_page=100").text
 check("users: cot dang nhap lan cuoi lay lan moi nhat", f'datetime="{ts_login}"' in up and "Chưa đăng nhập" in up)
 
-# trang Tep: loc theo duoi tep / chu so huu
 fe = c.get("/files?ext=.BIN&per_page=50").text
 check("files: loc ext=bin (bo dau cham, khong phan biet hoa)", "bulk/" in fe and "/sv/ok.txt" not in fe and "ext=bin" in fe)
 fo = c.get("/files?owner=alice&per_page=50").text
 check("files: loc owner=alice", "/sv/ok.txt" in fo and "bulk/" not in fo)
 check("files: loc owner=- (chua co chu so huu)", "bulk/" in c.get("/files?owner=-").text)
-# thao tac hang loat
 with db.db() as d:
     bids = [r[0] for r in d.execute("SELECT id FROM files WHERE path LIKE 'bulk/%' ORDER BY id LIMIT 3")]
     n_appr = d.execute("SELECT COUNT(*) FROM audit_events WHERE event='ADMIN_FILE_APPROVE'").fetchone()[0]
@@ -418,7 +396,7 @@ check("V010: bulk delete khong co scan:purge -> 403",
       c.post("/files/bulk", data={"csrf": tf, "action": "delete", "ids": [bids[2]]}).status_code == 403)
 with db.db() as d:
     d.execute("INSERT INTO role_permissions(role, permission) VALUES ('system_admin', 'scan:purge')")
-c.get("/files")  # nap lai perms vao phien
+c.get("/files")
 c.post("/files/bulk", data={"csrf": tf, "action": "delete", "ids": [bids[2]]})
 with db.db() as d:
     check("bulk delete: tep chua cach ly bi bo qua", d.execute("SELECT status FROM files WHERE id=?", (bids[2],)).fetchone()[0] == "PENDING")
@@ -431,14 +409,13 @@ with db.db() as d:
     check("bulk: vuot gioi han so tep -> khong lam gi", d.execute("SELECT status FROM files WHERE id=?", (bids[2],)).fetchone()[0] == "PENDING")
 check("auditor POST /files/bulk 403", a.post("/files/bulk", data={"csrf": ta, "action": "approve", "ids": [bids[2]]}).status_code == 403)
 check("auditor POST /files/scan-pending 403", a.post("/files/scan-pending", data={"csrf": ta}).status_code == 403)
-_sb, files_routes.SCAN_BATCH = files_routes.SCAN_BATCH, 0  # khong quet that (clamscan cham)
+_sb, files_routes.SCAN_BATCH = files_routes.SCAN_BATCH, 0
 check("admin POST /files/scan-pending -> quay lai", c.post("/files/scan-pending", data={"csrf": tf}).status_code == 303)
 files_routes.SCAN_BATCH = _sb
 fa2 = a.get("/files").text
 check("auditor /files: khong nut dong bo / checkbox / thanh hang loat / menu thao tac",
       "Đồng bộ" not in fa2 and "/files/bulk" not in fa2 and "row-check" not in fa2 and "Thao tác ▾" not in fa2 and "Xuất CSV" in fa2)
 check("admin /files: co checkbox + thanh hang loat", "/files/bulk" in c.get("/files").text)
-# xuat CSV
 ex = a.get("/files/export.csv?ext=txt")
 lines_csv = ex.text.lstrip("﻿").splitlines()
 check("export CSV (auditor): 200, text/csv, dung cot, theo bo loc", ex.status_code == 200 and ex.headers["content-type"].startswith("text/csv")
@@ -448,10 +425,8 @@ with db.db() as d:
     check("export CSV ghi audit SCAN_VIEW export=csv", d.execute("SELECT detail FROM audit_events WHERE event='SCAN_VIEW' "
           "ORDER BY id DESC LIMIT 1").fetchone()[0].startswith("export=csv rows="))
 check("export CSV chua dang nhap -> /login", TestClient(main.app, follow_redirects=False).get("/files/export.csv").headers.get("location") == "/login")
-# tim kiem toan cuc
 check("/search admin thay tep", c.get("/search?q=ok.txt").status_code == 200 and "/sv/ok.txt" in c.get("/search?q=ok.txt").text)
 check("/search auditor 200", a.get("/search?q=auditor").status_code == 200)
-# nhat ky: loc theo khoang thoi gian + phien
 ev(ago(days=10), "rangeu", "LOGIN", "OK", "cu")
 ev(ago(minutes=2), "rangeu", "LOGIN", "OK", "moi")
 with db.db() as d:
@@ -468,7 +443,6 @@ check("audit: loc theo phien", rows_of("&session=sess-xyz") == 1)
 check("audit: tag quyen to mau theo rui ro", web.templates.env.filters["perm_risk"]("user:manage") == "perm-high"
       and web.templates.env.filters["perm_risk"]("audit:view") == "perm-low")
 
-# dashboard + nhat ky: chon Thang / Nam (gio Viet Nam)
 cp = stats.calendar_period
 check("calendar_period: moc thang theo gio VN, thang 12 sang nam sau, ky truoc",
       cp("month", "2026-02", years=[2026]) and cp("month", "2026-02", years=[2026])["since"] == "2026-01-31T17:00:00"
@@ -494,7 +468,6 @@ check("audit range=month / year dung moc gio VN", rows_of(f"&range=month&m={mval
       and rows_of(f"&range=year&y={yval}") == auditlog.count_audit(user="rangeu", since=py["since"], until=py["until"]))
 check("audit range=year sai -> khong loc thoi gian", rows_of("&range=year&y=1990") == 3)
 
-# break-glass
 tb = token(c, "/breakglass")
 check("admin vao /breakglass", c.get("/breakglass").status_code == 200)
 c.post("/breakglass", data={"username": "sv", "scope": "hr/", "minutes": "30", "reason": "su co INC-1", "csrf": tb})
@@ -525,12 +498,10 @@ auditlog.audit("sv", "MALWARE", "/sv/x.exe infected: Eicar-Test-Signature - uplo
 check("dashboard canh bao ma doc 24h", "Eicar-Test-Signature" in a.get("/").text)
 c.post("/logout", data={"csrf": token(c, "/users")})
 check("dang xuat", c.get("/users").status_code == 303)
-# ---------- migrate_personal_homes.py ----------
 sys.path.insert(0, str(here / "scripts"))
 import migrate_personal_homes as mph
 
 class FakeS3:
-    """S3 toi thieu trong bo nho cho S3Storage (head/create bucket, list, copy, put, delete)."""
     def __init__(self): self.b = {}
     def head_bucket(self, Bucket):
         if Bucket not in self.b: raise KeyError(Bucket)
@@ -555,7 +526,6 @@ with db.db() as d:
     d.execute("INSERT INTO files(path, size, mtime, sha256, status, quarantine_path) VALUES "
               "('/test/useruid.ini', 3, 0, 'h', 'CLEAN', NULL), ('/test/bad.exe', 3, 0, 'h2', 'QUARANTINED', 's3://q/9_bad.exe')")
     elig = mph.eligible_owners(d)
-# sv: tu V009 co home '/' (thu muc ca nhan /home/sv) nen cung la nhan vien hop le
 check("migrate: chi nhan vien home '/' (khong fm/admin/auditor)", {"toan", "dung", "sv"} <= elig
       and not {"fm", "admin", "auditor"} & elig)
 
@@ -585,7 +555,6 @@ check("migrate apply: ACL chia se, files (ca tep cach ly), file_owner di theo", 
 lines = []
 check("migrate idempotent: chay lai khong con gi", mph.run(apply=True, store=fstore, out=lines.append) == 0
       and "Nothing to migrate." in lines)
-# dia cuc bo (STORE mac dinh cua test) + xung dot dich
 with db.db() as d:
     d.execute("INSERT INTO file_owner(path, owner) VALUES ('/dung-dir', 'dung'), ('/home/dung/dung-dir', 'dung'), ('/d2', 'dung')")
 (config.ROOT / "d2" / "sub").mkdir(parents=True); (config.ROOT / "d2" / "sub" / "f.txt").write_text("x")
@@ -594,7 +563,6 @@ rc = mph.run(apply=True, out=lines.append)
 check("migrate local: chuyen thu muc that, dich da co ban ghi -> CONFLICT bo qua", rc == 1
       and (config.ROOT / "home" / "dung" / "d2" / "sub" / "f.txt").read_text() == "x" and not (config.ROOT / "d2").exists()
       and any(l.startswith("CONFLICT /dung-dir") for l in lines))
-# ---------- phien FTP dang ket noi (trang /sessions + WebSocket /ws/sessions) ----------
 from datetime import datetime as _sdt, timedelta as _std, timezone as _stz
 import live_sessions
 
@@ -604,7 +572,7 @@ def _sess_ts(seconds_ago=0):
 
 with db.db() as d:
     d.execute("DELETE FROM ftp_sessions")
-    for sid, user, tls, ago in (("S1", "sv", 1, 0), ("S2", None, 0, 0), ("S9", "ghost", 0, 300)):  # S9: server da chet
+    for sid, user, tls, ago in (("S1", "sv", 1, 0), ("S2", None, 0, 0), ("S9", "ghost", 0, 300)):
         d.execute("INSERT INTO ftp_sessions(id, server_id, ip, username, tls, started_at, last_seen, kill_requested) "
                   "VALUES (?, 'srv-a', '10.0.0.5', ?, ?, ?, ?, 0)", (sid, user, tls, _sess_ts(ago + 60), _sess_ts(ago)))
 check("live_sessions: bo dong co nhip tim qua cu", sorted(s["id"] for s in live_sessions.live_sessions()) == ["S1", "S2"])
@@ -613,9 +581,6 @@ adm = login_as("admin", "admin")
 page = adm.get("/sessions")
 
 def js_syntax_errors(html: str) -> str:
-    """Kiem tra cu phap JavaScript cua cac the <script> noi tuyen bang `node --check` ("" = on).
-    Bat loi template Jinja dich duoc nhung JS sinh ra hong (vd formatter tach "}};" thanh hai dong).
-    May khong co node thi bo qua."""
     import shutil as _sh, subprocess as _sp, tempfile as _tf
     if not _sh.which("node"):
         return ""
@@ -653,10 +618,10 @@ with adm.websocket_connect("/ws/sessions") as w:
     first = w.receive_json()
     check("ws: vao la nhan ngay danh sach, admin duoc ngat", first["type"] == "sessions" and first["can_kill"] is True
           and sorted(s["id"] for s in first["sessions"]) == ["S1", "S2"])
-    with db.db() as d:  # mot phien moi ket noi trong luc dang xem
+    with db.db() as d:
         d.execute("INSERT INTO ftp_sessions(id, server_id, ip, username, tls, started_at, last_seen, kill_requested) "
                   "VALUES ('S3', 'srv-a', '10.0.0.7', 'dung', 1, ?, ?, 0)", (_sess_ts(), _sess_ts()))
-    pushed = w.receive_json()  # hub chi gui khi danh sach doi, nen tin tiep theo phai co S3
+    pushed = w.receive_json()
     check("ws: phien moi duoc day xuong ma khong can tai lai", pushed["type"] == "sessions"
           and "S3" in [s["id"] for s in pushed["sessions"]])
     w.send_json({"type": "kill", "id": "S1", "server_id": "srv-a"})
@@ -686,7 +651,6 @@ check("ws: auditor xem duoc nhung KHONG ngat duoc", first["can_kill"] is False a
 with db.db() as d:
     d.execute("DELETE FROM ftp_sessions")
 
-# ---------- tu xoa tep cach ly qua han (thay cho scan:purge) ----------
 import file_service
 from datetime import timedelta as _rtd
 config.QUARANTINE.mkdir(parents=True, exist_ok=True)

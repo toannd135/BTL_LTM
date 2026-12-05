@@ -84,7 +84,6 @@ class ConfigTest {
     }
 
     private static String propertyPath(Path path) {
-        // Properties treats backslashes as escapes, including Windows' \\r.
         return path.toString().replace('\\', '/');
     }
 }

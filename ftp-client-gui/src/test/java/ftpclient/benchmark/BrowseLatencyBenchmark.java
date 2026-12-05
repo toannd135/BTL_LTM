@@ -19,21 +19,6 @@ import ftpclient.net.FtpSession;
 import ftpclient.net.RemoteSession;
 import ftpclient.net.TransferQueue;
 
-/**
- * BENCHMARK 1 — Độ trễ duyệt thư mục khi đang tải một tệp lớn.
- *
- * <p>Một "thao tác duyệt" = CWD vào thư mục + LIST + PWD (đúng những gì giao diện làm khi người dùng nhấp đúp
- * một thư mục). Độ trễ đo từ lúc "người dùng nhấp" (gửi thao tác vào hàng đợi của luồng) tới lúc có kết quả.
- *
- * <p>Ba kịch bản:
- * <ol>
- *   <li><b>idle</b>: không truyền gì — mốc chuẩn.</li>
- *   <li><b>1-ket-noi</b> (kiến trúc cũ): một kết nối + một luồng cho tất cả; thao tác duyệt phải xếp sau lệnh RETR.</li>
- *   <li><b>2-ket-noi</b> (kiến trúc mới): kết nối duyệt riêng, tệp lớn chạy trong {@link TransferQueue} ở kết nối thứ hai.</li>
- * </ol>
- *
- * <p>Tham số (-D...): bench.sizeMB (mặc định 64), bench.rateMBps (32), bench.rttMs (10), bench.intervalMs (200).
- */
 @Tag("benchmark")
 class BrowseLatencyBenchmark {
 
@@ -49,7 +34,6 @@ class BrowseLatencyBenchmark {
         return s;
     }
 
-    /** Một thao tác duyệt như khi nhấp đúp thư mục; trả về thời gian (ms) tính từ {@code clickNs}. */
     private static double browse(RemoteSession s, int i, long clickNs) throws Exception {
         s.cwd("/dir" + (i % 10));
         s.list();
@@ -63,7 +47,6 @@ class BrowseLatencyBenchmark {
             System.out.printf("%nCấu hình: tệp %d MB, băng thông %d MB/s, RTT %d ms, nhấp mỗi %d ms%n",
                     sizeBytes >> 20, rate >> 20, rttMs, intervalMs);
 
-            // ---- 1. idle ----
             List<Double> idle = new ArrayList<>();
             RemoteSession s0 = login(server);
             for (int i = 0; i < 20; i++) {
@@ -72,7 +55,6 @@ class BrowseLatencyBenchmark {
             s0.quit();
             s0.close();
 
-            // ---- 2. kiến trúc cũ: 1 kết nối, 1 luồng ----
             List<Double> single = new ArrayList<>();
             double singleTransferMs;
             ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -103,7 +85,6 @@ class BrowseLatencyBenchmark {
                 worker.shutdownNow();
             }
 
-            // ---- 3. kiến trúc mới: browse + transfer queue ----
             List<Double> dual = new ArrayList<>();
             double dualTransferMs;
             ExecutorService browseWorker = Executors.newSingleThreadExecutor();
@@ -133,7 +114,6 @@ class BrowseLatencyBenchmark {
                 browseWorker.shutdownNow();
             }
 
-            // ---- báo cáo ----
             BenchStats.Summary a = BenchStats.Summary.of(idle);
             BenchStats.Summary b = BenchStats.Summary.of(single);
             BenchStats.Summary c = BenchStats.Summary.of(dual);

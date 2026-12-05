@@ -31,37 +31,20 @@ import ftpserver.fs.FileStore;
 import ftpserver.fs.PathResolver;
 import ftpserver.tls.TlsSupport;
 
-/**
- * Mot phien FTP: doc lenh tren kenh dieu khien cua mot client, kiem tra dieu kien chung roi giao cho
- * {@link CommandHandler}. Moi ket noi chay tren mot luong rieng (xem {@link FtpServer}).
- *
- * <p>Lop nay cung la "ngu canh" ma moi handler nhan vao: giu trang thai dang nhap, thu muc hien tai, kenh du
- * lieu, trang thai TLS, offset REST, va cung cap cac ham kiem tra quyen ({@link #can}, {@link #canDo},
- * {@link #canDelete}, {@link #canShare}) ket hop RBAC + ACL + break-glass.
- */
 public class ClientSession implements Runnable {
 
-    /** Lenh biet ten nhung chua ho tro: tra 502 thay vi 500. */
     private static final Set<String> NOT_IMPLEMENTED = Set.of("ABOR");
-    /** Lenh duoc phep gui truoc AUTH TLS khi tls.required=true. */
     private static final Set<String> TLS_EXEMPT = Set.of("AUTH", "FEAT", "REIN", "QUIT", "NOOP", "SYST", "OPTS");
-    /** Lenh dung kenh du lieu: khi tls.required=true phai co PROT P truoc. */
     private static final Set<String> DATA_COMMANDS = Set.of("LIST", "NLST", "RETR", "STOR", "APPE");
-    /** REST con hieu luc qua cac lenh nay (PASV/PORT/TYPE thuong chen giua REST va RETR/STOR). */
     private static final Set<String> REST_KEEP = Set.of("REST", "RETR", "STOR", "APPE", "PASV", "PORT", "TYPE");
-    /** Sinh ma phien S1, S2, ... dung trong log va audit. */
     private static final AtomicLong COUNTER = new AtomicLong();
 
-    // --- Ket noi va dich vu (co dinh suot phien) ---
     private final String sessionId;
     private final Socket controlSocket;
-    /** Socket thuc su dung de doc/ghi: chinh controlSocket, hoac SSLSocket boc no sau AUTH TLS. */
     private Socket ioSocket;
     private final CommandRegistry registry;
     private final UserManager userManager;
-    /** Resolver hien hanh; sau khi dang nhap co the bi thay bang resolver gioi han trong thu muc home cua user. */
     private PathResolver pathResolver;
-    /** Resolver goc tai root.dir; dung de tinh khoa ACL va de khoi phuc khi REIN. */
     private final PathResolver rootResolver;
     private final Config config;
     private final TlsSupport tls;
@@ -70,17 +53,13 @@ public class ClientSession implements Runnable {
     private final RbacService rbac;
     private final ScanService scan;
     private final FileStore store;
-    /** Bang ftp_sessions (trang quan tri); null = tat. */
     private final SessionRegistry sessions;
-    /** Quyen RBAC cua user, nap luc dang nhap; null khi chua dang nhap. */
     private RbacService.Grants grants;
-    /** Ma cac lan cap quyen break-glass da ghi audit trong phien nay (chi ghi lan dung dau tien). */
     private final Set<Long> breakglassLogged = new HashSet<>();
 
     private BufferedReader reader;
     private PrintWriter writer;
 
-    // --- Trang thai phien (thay doi theo lenh) ---
     private SessionState state = SessionState.CONNECTED;
     private String pendingUsername;
     private User user;
@@ -89,18 +68,12 @@ public class ClientSession implements Runnable {
     private DataConnection dataConnection;
     private int failedLoginCount = 0;
     private boolean tlsActive;
-    /** Da nhan PBSZ (bat buoc truoc PROT theo RFC 4217). */
     private boolean pbszDone;
-    /** PROT P: kenh du lieu cung duoc ma hoa TLS. */
     private boolean protPrivate;
-    /** Offset tu lenh REST, ap dung cho lenh RETR/STOR/APPE ke tiep. */
     private long restartOffset;
-    /** Duong dan da chon boi RNFR, cho RNTO ngay sau do. */
     private Path renameFrom;
-    /** Thu muc ca nhan /home/&lt;user&gt; cua nhan vien co home "/" (null = khong ap dung han che tao muc o goc). */
     private Path personalHome;
 
-    /** Thu muc chua cac thu muc ca nhan (khoa ACL). */
     public static final String PERSONAL_HOMES = "/home";
 
     public ClientSession(Socket controlSocket, CommandRegistry registry,
@@ -123,7 +96,6 @@ public class ClientSession implements Runnable {
         this.ioSocket = controlSocket;
     }
 
-    /** Vong doi phien: gui 220, doc va xu ly tung dong lenh cho den QUIT, mat ket noi hoac het thoi gian cho. */
     @Override
     public void run() {
         if (sessions != null) {
@@ -176,7 +148,6 @@ public class ClientSession implements Runnable {
         writer = new PrintWriter(new OutputStreamWriter(ioSocket.getOutputStream(), StandardCharsets.US_ASCII), false);
     }
 
-    /** AUTH TLS: tra loi 234 tren kenh thuong, sau do nang cap kenh dieu khien len TLS. */
     public void upgradeToTls() throws IOException {
         reply(FtpReply.AUTH_OK, "Proceed with negotiation");
         ioSocket = tls.wrap(controlSocket);
@@ -190,16 +161,6 @@ public class ClientSession implements Runnable {
         }
     }
 
-    /**
-     * Kiem tra dieu kien chung theo thu tu roi goi handler:
-     * <ol>
-     *   <li>lenh chua ho tro (502) / khong ton tai (500);</li>
-     *   <li>chinh sach TLS bat buoc: AUTH TLS truoc moi lenh (530), PROT P truoc lenh du lieu (534);</li>
-     *   <li>xoa REST/RNFR neu lenh hien tai khong noi tiep chung;</li>
-     *   <li>can dang nhap (530), tai khoan chi doc goi lenh ghi (550).</li>
-     * </ol>
-     * Loi RuntimeException trong handler duoc bat va tra 451 de phien khong bi chet.
-     */
     private void dispatch(String commandName, String arg) {
         String logArg = "PASS".equals(commandName) ? "****" : arg;
         System.out.println("[" + sessionId + "] > " + commandName + " " + logArg);
@@ -246,7 +207,6 @@ public class ClientSession implements Runnable {
         }
     }
 
-    /** Dong kenh du lieu, stream va socket; ghi audit LOGOUT neu user da dang nhap. */
     private void cleanup() {
         if (dataConnection != null) {
             dataConnection.close();
@@ -265,10 +225,6 @@ public class ClientSession implements Runnable {
         System.out.println("[" + sessionId + "] session closed");
     }
 
-    /**
-     * Quan tri vien yeu cau ngat phien (goi tu thread nhip tim cua {@link SessionRegistry}):
-     * ghi audit, gui 421 roi dong socket; thread cua phien se thoat vong doc va chay {@link #cleanup()}.
-     */
     void terminateByAdmin() {
         audit("SESSION_KILL", "terminated by administrator", true);
         reply(FtpReply.SERVICE_NOT_AVAILABLE, "Session terminated by administrator.");
@@ -289,7 +245,6 @@ public class ClientSession implements Runnable {
         }
     }
 
-    /** Diem DUY NHAT ghi ra kenh dieu khien trong toan bo du an. */
     public void reply(int code, String message) {
         if (writer == null) {
             return;
@@ -298,7 +253,6 @@ public class ClientSession implements Runnable {
         writer.flush();
     }
 
-    /** Tra loi nhieu dong (RFC 959): "211-Features:" ... "211 End". */
     public void replyMulti(int code, String first, List<String> lines, String last) {
         if (writer == null) {
             return;
@@ -313,12 +267,10 @@ public class ClientSession implements Runnable {
         writer.flush();
     }
 
-    /** Ghi mot dong nhat ky kiem toan cho phien nay (user hien tai, hoac ten dang cho PASS neu chua dang nhap). */
     public void audit(String event, String detail, boolean ok) {
         audit.log(sessionId, remoteIp(), user == null ? pendingUsername : user.name(), event, detail, ok);
     }
 
-    /** Ghi nhat ky voi ten user chi dinh (dung khi dang nhap that bai, user chua gan vao phien). */
     public void auditAs(String username, String event, String detail, boolean ok) {
         audit.log(sessionId, remoteIp(), username, event, detail, ok);
     }
@@ -327,7 +279,6 @@ public class ClientSession implements Runnable {
         return controlSocket.getInetAddress() == null ? "-" : controlSocket.getInetAddress().getHostAddress();
     }
 
-    /** Dang xuat nhung giu ket noi (REIN): ve trang thai chua dang nhap, TLS giu nguyen. */
     public void logout() {
         if (user != null) {
             audit("LOGOUT", "REIN", true);
@@ -351,19 +302,15 @@ public class ClientSession implements Runnable {
         }
     }
 
-    // --- TLS / REST / RNFR ---
 
-    /** Server co cau hinh keystore (AUTH TLS dung duoc). */
     public boolean tlsAvailable() { return tls != null; }
     public boolean isTlsActive() { return tlsActive; }
     public boolean isPbszDone() { return pbszDone; }
     public void setPbszDone(boolean v) { this.pbszDone = v; }
     public boolean isProtPrivate() { return protPrivate; }
     public void setProtPrivate(boolean v) { this.protPrivate = v; }
-    /** TlsSupport de boc ket noi du lieu, hoac null neu PROT C. */
     public TlsSupport dataTls() { return protPrivate ? tls : null; }
 
-    /** Doc va xoa offset REST (chi dung cho dung mot lenh truyen). */
     public long consumeRestartOffset() {
         long v = restartOffset;
         restartOffset = 0;
@@ -377,33 +324,27 @@ public class ClientSession implements Runnable {
     public Path getPersonalHome() { return personalHome; }
     public void setPersonalHome(Path p) { this.personalHome = p; }
 
-    // --- Dich vu va kiem tra quyen ---
 
     public AclService acl() { return acl; }
 
-    /** Duong dan ao tinh tu root.dir (khoa cua bang ACL), khong phai tu thu muc home cua user. */
     public String aclPath(Path real) { return rootResolver.toVirtualPath(real); }
 
     public RbacService rbac() { return rbac; }
     public ScanService scan() { return scan; }
-    /** Noi luu tru tep (dia cuc bo hoac SeaweedFS/S3). */
     public FileStore store() { return store; }
     public AuditLog auditLog() { return audit; }
     public void setGrants(RbacService.Grants g) { this.grants = g; }
     public RbacService.Grants grants() { return grants; }
 
-    /** Quyen toan he thong (scope "/"), vi du audit:view, breakglass:grant. */
     public boolean hasGlobalPerm(String permission) {
         return grants != null && grants.has(permission, "/");
     }
 
-    /** User co quyen file:manage (hoac cap quyen dac biet dang hieu luc) tren duong dan nay: bo qua ACL tung tep. */
     public boolean canManage(Path real) {
         String key = aclPath(real);
         return (grants != null && grants.has(RbacService.FILE_MANAGE, key)) || breakglass(key);
     }
 
-    /** User hien tai co it nhat quyen {@code need} (theo ACL) tren duong dan that nay khong; quyen RBAC la file:list/download/upload. */
     public boolean can(Path real, Perm need) {
         String rbacPerm = switch (need) {
             case READ -> "file:list";
@@ -413,43 +354,29 @@ public class ClientSession implements Runnable {
         return canDo(rbacPerm, real, need);
     }
 
-    /**
-     * Hanh dong can quyen RBAC {@code rbacPerm} tai duong dan nay, va (neu khong phai nguoi quan ly) quyen ACL {@code need} tren tep.
-     * Vai tro khong du quyen thi chi con cach cap quyen dac biet (break-glass) con han.
-     */
     public boolean canDo(String rbacPerm, Path real, Perm need) {
         if (user == null) {
             return false;
         }
         String key = aclPath(real);
         if (need == Perm.WRITE && isSharedTopLevel(key)) {
-            return breakglass(key); // nhan vien co thu muc ca nhan khong tao/doi muc truc tiep o "/" hay "/home"
+            return breakglass(key);
         }
         if (grants != null && grants.has(rbacPerm, key)
                 && (grants.has(RbacService.FILE_MANAGE, key) || acl.allows(user, key, need))) {
             return true;
         }
-        // Cho phep di qua cac thu muc cha toi scope duoc cap; noi dung van duoc loc o tung muc con.
         if (need == Perm.READ && grants != null && grants.hasDescendant(rbacPerm, key)) {
             return true;
         }
-        return breakglass(key); // neu vai tro/ACL khong cho, cap quyen dac biet con han van co the cho phep
+        return breakglass(key);
     }
 
-    /**
-     * "/" va "/home" la vung chung: voi nhan vien co thu muc ca nhan (xem PassCommandHandler), quyen WRITE tren chinh
-     * hai thu muc nay (tao tep/thu muc moi, doi ten vao, xoa chung) bi tu choi; ben trong /home/&lt;user&gt; va noi da
-     * duoc cap ACL WRITE van ghi binh thuong. Nguoi quan ly tep (file:manage) khong bi gioi han nay.
-     */
     private boolean isSharedTopLevel(String key) {
         boolean manager = grants != null && grants.has(RbacService.FILE_MANAGE, key);
         return personalHome != null && !manager && (key.equals("/") || key.equals(PERSONAL_HOMES));
     }
 
-    /**
-     * Xoa tep/thu muc: nguoi co file:delete (file_manager) theo ACL, hoac chu so huu (nguoi da tai len/tao, hoac chu
-     * thu muc cha) co file:upload — de nguoi dung go duoc tep minh tai nham ma khong can nho nguoi quan ly.
-     */
     public boolean canDelete(Path real) {
         if (canDo("file:delete", real, Perm.WRITE)) {
             return true;
@@ -458,19 +385,10 @@ public class ClientSession implements Runnable {
         return grants != null && grants.has("file:upload", key) && acl.isOwner(user, key);
     }
 
-    /**
-     * Ghi de tep da ton tai (STOR trung ten, APPE, tai tiep REST): file:overwrite + ACL WRITE tren chinh tep,
-     * HOAC chu so huu tep (hay thu muc cha, vd /home/&lt;user&gt;) co file:upload — giong quy tac xoa: chu so huu da
-     * xoa duoc tep cua minh thi chan ghi de chi them phien ma khong an toan hon.
-     */
     public boolean canOverwrite(Path real) {
         return canDo("file:overwrite", real, Perm.WRITE) || ownsWithUpload(aclPath(real));
     }
 
-    /**
-     * Tao thu muc con trong {@code parent}: file:mkdir + ACL WRITE tren thu muc cha, HOAC thu muc cha thuoc so huu
-     * cua user (co file:upload). Vung chung "/" va "/home" khong bao gio tinh la cua rieng ai.
-     */
     public boolean canMkdir(Path parent) {
         if (canDo("file:mkdir", parent, Perm.WRITE)) {
             return true;
@@ -479,12 +397,10 @@ public class ClientSession implements Runnable {
         return !isSharedTopLevel(key) && !key.equals("/") && !key.equals(PERSONAL_HOMES) && ownsWithUpload(key);
     }
 
-    /** User co file:upload tai {@code key} va la chu so huu muc do (hoac mot thu muc cha cua no). */
     private boolean ownsWithUpload(String key) {
         return user != null && grants != null && grants.has("file:upload", key) && acl.isOwner(user, key);
     }
 
-    /** Chia se tep: chu so huu co file:share, hoac nguoi quan ly. */
     public boolean canShare(Path real) {
         String key = aclPath(real);
         if (grants != null && grants.has("file:share", key)
@@ -494,7 +410,6 @@ public class ClientSession implements Runnable {
         return breakglass(key);
     }
 
-    /** Co cap quyen dac biet (break-glass) con han cho user tren duong dan nay khong; ghi audit lan dung dau. */
     private boolean breakglass(String key) {
         Long id = rbac.activeBreakglass(user.name(), key);
         if (id == null) {
@@ -506,9 +421,7 @@ public class ClientSession implements Runnable {
         return true;
     }
 
-    // --- Trang thai phien ---
 
-    /** Da dang nhap (bao gom ca khi dang chuan bi hoac dang truyen du lieu). */
     public boolean isAuthenticated() {
         return state == SessionState.AUTHENTICATED
                 || state == SessionState.DATA_READY

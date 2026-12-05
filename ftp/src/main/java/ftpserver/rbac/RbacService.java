@@ -12,20 +12,9 @@ import java.util.Map;
 import ftpserver.auth.User;
 import ftpserver.db.Database;
 
-/**
- * Doc vai tro/quyen tu CSDL (roles, permissions, role_permissions, user_roles) va quan ly cap quyen dac biet (break-glass).
- * Quyen duoc nap mot lan luc dang nhap thanh {@link Grants}; kiem tra sau do hoan toan trong bo nho.
- *
- * <p>Scope la duong dan ao tinh tu root.dir ("/" = toan bo); scope "/a" bao "/a" va moi thu ben duoi, khong bao "/ab".
- * Break-glass: cap tam thoi (co han, co ly do, thu hoi duoc) quyen file:* tren mot scope, kiem tra truc tiep trong DB
- * moi lan ({@link #activeBreakglass}) nen het han/thu hoi co hieu luc ngay. Viec ket hop RBAC + ACL + break-glass
- * nam o {@code core.ClientSession}. Moi loi CSDL deu fail closed (khong cap quyen).
- */
 public class RbacService {
 
-    /** Quyen quan tri tep: vuot qua ACL theo tep trong scope. */
     public static final String FILE_MANAGE = "file:manage";
-    /** Moi quyen file:* (break-glass cap tat ca). */
     public static final String[] FILE_PERMS = {
         "file:list", "file:upload", "file:overwrite", "file:mkdir", "file:download", "file:rename", "file:delete",
         "file:share", "file:manage"
@@ -37,7 +26,6 @@ public class RbacService {
         this.db = db;
     }
 
-    /** Quyen cua mot phien: ten quyen -> cac scope co hieu luc. Bat bien sau khi tao (khong theo doi thay doi DB). */
     public static final class Grants {
         private final Map<String, List<String>> scopes;
         private final List<String> roles;
@@ -47,7 +35,6 @@ public class RbacService {
             this.roles = roles;
         }
 
-        /** true neu co {@code permission} voi mot scope bao trum duong dan ao {@code vpath}. */
         public boolean has(String permission, String vpath) {
             for (String scope : scopes.getOrDefault(permission, List.of())) {
                 if (covers(scope, vpath)) {
@@ -57,7 +44,6 @@ public class RbacService {
             return false;
         }
 
-        /** true neu co scope nam trong vpath, cho phep di qua thu muc cha toi scope duoc cap. */
         public boolean hasDescendant(String permission, String vpath) {
             String prefix = vpath.equals("/") ? "/" : vpath + "/";
             for (String scope : scopes.getOrDefault(permission, List.of())) {
@@ -68,26 +54,19 @@ public class RbacService {
             return false;
         }
 
-        /** Cac thu muc (scope) ma user co quyen nay, sap xep tang dan; vd file:list -> ["/home/dung/homnaylamgi"]. */
         public List<String> scopesOf(String permission) {
             return scopes.getOrDefault(permission, List.of()).stream().sorted().distinct().toList();
         }
 
-        /** Vai tro (kem scope) cua user, dung de hien thi. */
         public List<String> roles() {
             return roles;
         }
     }
 
-    /** Scope bao trum path: la "/", trung path, hoac la thu muc cha cua path. */
     static boolean covers(String scope, String path) {
         return scope.equals("/") || path.equals(scope) || path.startsWith(scope + "/");
     }
 
-    /**
-     * Nap quyen cua user. anonymous chi duoc list/download toan bo; user chua gan vai tro suy tu users.role.
-     * Loi CSDL = khong co quyen nao (fail closed).
-     */
     public Grants load(User user) {
         Map<String, List<String>> scopes = new HashMap<>();
         List<String> roleLabels = new ArrayList<>();
@@ -126,7 +105,6 @@ public class RbacService {
         scopes.computeIfAbsent(perm, k -> new ArrayList<>()).add(scope);
     }
 
-    /** Cac cap {role, scope} gan cho user trong user_roles. */
     private static List<String[]> userRoles(Connection c, String username) throws SQLException {
         List<String[]> roleScopes = new ArrayList<>();
         try (PreparedStatement ps = c.prepareStatement("SELECT role, scope FROM user_roles WHERE username = ?")) {
@@ -140,7 +118,6 @@ public class RbacService {
         return roleScopes;
     }
 
-    /** Tai khoan chua duoc gan vai tro (tao thu cong): suy tu cot users.role cu. */
     private static List<String[]> legacyRoles(User user) {
         if (user.role().equals("admin")) {
             return List.<String[]>of(new String[] {"system_admin", "/"});
@@ -148,9 +125,7 @@ public class RbacService {
         return List.<String[]>of(new String[] {"employee", "/"});
     }
 
-    // ---------------- break-glass ----------------
 
-    /** Cap quyen file:* tam thoi cho user tren scope, het han sau {@code minutes} phut; tra ve id. */
     public long grantBreakglass(String username, String scope, int minutes, String reason, String grantedBy) throws SQLException {
         try (Connection c = db.open(); PreparedStatement ps = c.prepareStatement(
                 "INSERT INTO breakglass_grants(username, scope, reason, granted_by, expires_at) "
@@ -168,7 +143,6 @@ public class RbacService {
         }
     }
 
-    /** Id cua cap quyen dac biet dang co hieu luc cua user tren vpath, hoac null. */
     public Long activeBreakglass(String username, String vpath) {
         try (Connection c = db.open(); PreparedStatement ps = c.prepareStatement(
                 "SELECT id, scope FROM breakglass_grants WHERE username = ? AND revoked = 0 AND expires_at > ?")) {
@@ -187,7 +161,6 @@ public class RbacService {
         return null;
     }
 
-    /** Thu hoi cap quyen dac biet; false neu id khong ton tai hoac da thu hoi. */
     public boolean revokeBreakglass(long id) throws SQLException {
         try (Connection c = db.open(); PreparedStatement ps = c.prepareStatement(
                 "UPDATE breakglass_grants SET revoked = 1 WHERE id = ? AND revoked = 0")) {
@@ -196,7 +169,6 @@ public class RbacService {
         }
     }
 
-    /** Moi cap quyen dac biet con hieu luc, moi dong mot ban ghi dang text (cho lenh quan tri). */
     public List<String> activeBreakglassReport() throws SQLException {
         List<String> lines = new ArrayList<>();
         try (Connection c = db.open(); PreparedStatement ps = c.prepareStatement(

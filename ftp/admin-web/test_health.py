@@ -1,4 +1,3 @@
-"""Regression checks for dashboard metrics on platforms without Unix load averages."""
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch

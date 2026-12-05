@@ -16,10 +16,6 @@ import org.junit.jupiter.api.io.TempDir;
 import ftpclient.net.FtpSession;
 import ftpclient.net.RemoteSession.ConnectionLostException;
 
-/**
- * Độ bền kết nối của {@link FtpSession}: timeout kênh điều khiển, phát hiện mất kết nối, NOOP (heartbeat) và kết nối lại.
- * Dùng timeout 500 ms thay cho 10 s mặc định để test chạy nhanh.
- */
 class ConnectionHealthTest {
 
     private static final int TIMEOUT_MS = 500;
@@ -51,7 +47,6 @@ class ConnectionHealthTest {
         long ms = (System.nanoTime() - t0) / 1_000_000;
         assertTrue(ms < TIMEOUT_MS * 4, "phải báo lỗi sau ~" + TIMEOUT_MS + " ms, thực tế " + ms + " ms");
         assertTrue(e.getMessage().contains("không trả lời"), e.getMessage());
-        // phiên đã tự đóng socket: lệnh kế tiếp cũng báo mất kết nối ngay, không treo
         assertThrows(ConnectionLostException.class, s::pwd);
     }
 
@@ -87,15 +82,15 @@ class ConnectionHealthTest {
         server.dropAllConnections();
         Thread.sleep(100);
         assertThrows(ConnectionLostException.class, old::pwd);
-        old.close();                       // giải phóng phiên cũ (gọi lại nhiều lần vẫn an toàn)
-        FtpSession fresh = login();        // kết nối lại = phiên mới
+        old.close();
+        FtpSession fresh = login();
         assertEquals("/", fresh.pwd());
         assertFalse(fresh.list().isEmpty());
     }
 
     @Test
     void slowServerAfterUpload_isNotMistakenForConnectionLoss(@TempDir Path tmp) throws Exception {
-        server.storEndDelay(TIMEOUT_MS * 3L);   // server "quét mã độc" lâu hơn timeout thường
+        server.storEndDelay(TIMEOUT_MS * 3L);
         FtpSession s = login();
         Path src = Files.write(tmp.resolve("a.bin"), new byte[1000]);
         s.upload("a.bin", src, (d, t) -> { });
