@@ -1,4 +1,3 @@
-"""Tinh trang he thong hien tren dashboard: cong FTP con song khong, tai CPU/RAM/o dia cua may chay trang quan tri."""
 import os
 import shutil
 import socket
@@ -7,25 +6,23 @@ from pathlib import Path
 
 import config
 
-CACHE_SECONDS = 10  # trang nao cung goi system_health(), nen luu ket qua 10 giay de khong do lai lien tuc
+CACHE_SECONDS = 10
 _cache = {"at": 0.0, "data": None}
 
 
 def _memory() -> tuple[int, int] | None:
-    """(tong RAM, RAM con dung duoc) tinh bang byte, doc tu /proc/meminfo. May khong phai Linux -> None."""
     try:
         info = {}
         for line in Path("/proc/meminfo").read_text().splitlines():
             if ":" in line:
                 key, value = line.split(":", 1)
-                info[key] = int(value.split()[0]) * 1024  # gia tri tinh bang kB
+                info[key] = int(value.split()[0]) * 1024
         return info["MemTotal"], info["MemAvailable"]
     except (OSError, KeyError, ValueError):
         return None
 
 
 def _ftp_latency_ms() -> int | None:
-    """Thu mo ket noi TCP toi cong FTP. Duoc thi tra thoi gian (ms), khong duoc thi None."""
     start = time.monotonic()
     try:
         with socket.create_connection(config.FTP_HEALTH, timeout=0.5):
@@ -35,10 +32,9 @@ def _ftp_latency_ms() -> int | None:
 
 
 def _cpu_percent() -> int | None:
-    """Tai CPU trung binh 1 phut, quy ra % tren tong so nhan."""
     try:
         return min(100, round(os.getloadavg()[0] / (os.cpu_count() or 1) * 100))
-    except OSError:
+    except (AttributeError, OSError):
         return None
 
 
@@ -62,7 +58,6 @@ def system_health() -> dict:
     ram = round((1 - memory[1] / memory[0]) * 100) if memory else None
     disk = _disk()
 
-    # Muc canh bao chung lay theo chi so te nhat
     worst = max([v for v in (cpu, ram, disk and disk["pct"]) if v is not None] or [0])
     if not ftp_up or worst >= 95:
         level = "down"

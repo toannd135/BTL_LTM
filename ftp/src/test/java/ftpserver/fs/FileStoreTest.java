@@ -17,10 +17,6 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/**
- * Cung bo kiem thu cho moi backend. S3 chi chay khi dat FTP_TEST_S3_ENDPOINT (+ FTP_TEST_S3_ACCESS_KEY/SECRET_KEY), vd
- * SeaweedFS: docker run -p 8333:8333 -e AWS_ACCESS_KEY_ID=k -e AWS_SECRET_ACCESS_KEY=s chrislusf/seaweedfs server -dir=/data -s3
- */
 class FileStoreTest {
 
     @TempDir Path tmp;
@@ -54,13 +50,13 @@ class FileStoreTest {
         assertEquals(5, s.size(f));
         put(s, f, " world", true, 0);
         assertEquals("hello world", get(s, f, 0));
-        put(s, f, "XYZ", false, 2);                 // giu 2 byte dau roi ghi tiep
+        put(s, f, "XYZ", false, 2);
         assertEquals("heXYZ", get(s, f, 0));
         assertEquals("XYZ", get(s, f, 2));
-        put(s, f, "new", false, 0);                 // ghi de
+        put(s, f, "new", false, 0);
         assertEquals("new", get(s, f, 0));
 
-        FileStore.Upload u = s.beginUpload(f, false, 0, "t");   // huy giua chung: tep cu con nguyen
+        FileStore.Upload u = s.beginUpload(f, false, 0, "t");
         u.stream().write("zzz".getBytes(StandardCharsets.UTF_8));
         u.abort();
         assertEquals("new", get(s, f, 0));

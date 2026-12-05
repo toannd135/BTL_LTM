@@ -23,8 +23,8 @@ import ftpserver.auth.User;
 import ftpserver.auth.UserManager;
 import ftpserver.rbac.RbacService;
 import ftpserver.scan.ScanService;
+import ftpserver.support.ScannerStub;
 
-/** Vong nghiep vu tren PostgreSQL that (Testcontainers, postgres:16-alpine, xem {@link TestDb}). */
 class PostgresRoundTripTest {
 
     @Test
@@ -44,7 +44,6 @@ class PostgresRoundTripTest {
             assertTrue(rs.next());
             String ts = rs.getString(1);
             assertTrue(ts.matches("\\d{4}-\\d{2}-\\d{2} \\d{2}:\\d{2}:\\d{2}"), ts);
-            // gia tri DEFAULT cua DB phai la gio UTC, cung dinh dang voi Database.now()
             var fmt = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
             long diff = java.time.Duration.between(java.time.LocalDateTime.parse(ts, fmt),
                     java.time.LocalDateTime.parse(Database.now(), fmt)).abs().toMinutes();
@@ -62,7 +61,6 @@ class PostgresRoundTripTest {
         Database db = TestDb.fresh();
         new Migrator(db).migrate();
 
-        // dang nhap + RBAC
         UserManager um = new UserManager(db);
         RbacService rbac = new RbacService(db);
         User admin = um.authenticate("admin", "admin");
@@ -74,14 +72,13 @@ class PostgresRoundTripTest {
         assertFalse(g.has("file:download", "/"));
         assertTrue(rbac.load(um.authenticate("fm", "fm")).has("file:manage", "/sv"));
 
-        // ACL: chu so huu, chia se, doi ten cay, xoa
         AclService acl = new AclService(db);
         User a = new User("A", "x", false, "user", "/");
         User b = new User("B", "x", false, "user", "/");
         acl.recordOwner("/shared/r.txt", "A");
-        acl.recordOwner("/shared/r.txt", "B"); // da co chu: bo qua
+        acl.recordOwner("/shared/r.txt", "B");
         acl.grant("/shared/r.txt", "B", Perm.READ, "A");
-        acl.grant("/shared/r.txt", "B", Perm.DOWNLOAD, "A"); // upsert
+        acl.grant("/shared/r.txt", "B", Perm.DOWNLOAD, "A");
         assertEquals(Perm.WRITE, acl.effective(a, "/shared/r.txt"));
         assertTrue(acl.allows(b, "/shared/r.txt", Perm.DOWNLOAD));
         assertFalse(acl.allows(b, "/shared/r.txt", Perm.WRITE));
@@ -95,13 +92,12 @@ class PostgresRoundTripTest {
             assertEquals(0, rs.getInt(1));
         }
 
-        // quet ma doc: onUpload (PENDING) roi runScan bat dong bo voi "exit 1" -> INFECTED
         Path f = Files.writeString(tmp.resolve("a.txt"), "hello");
         ScanService strict = new ScanService(db, List.of(), true);
         strict.onUpload("/a.txt", f);
         assertEquals("file is pending malware scan", strict.blockReason("/a.txt"));
-        strict.onUpload("/a.txt", f); // upsert lan hai
-        ScanService infected = new ScanService(db, List.of("sh", "-c", "exit 1", "--"), true);
+        strict.onUpload("/a.txt", f);
+        ScanService infected = new ScanService(db, ScannerStub.command(1), true);
         infected.onUpload("/a.txt", f);
         long deadline = System.currentTimeMillis() + 15_000;
         while (!"file is infected".equals(infected.blockReason("/a.txt")) && System.currentTimeMillis() < deadline) {
@@ -120,7 +116,6 @@ class PostgresRoundTripTest {
         infected.removed("/b.txt");
         assertTrue(infected.report(10).stream().noneMatch(l -> l.contains("/b.txt")));
 
-        // break-glass
         long id = rbac.grantBreakglass("sv", "/hr", 30, "incident #1", "admin");
         assertEquals(id, rbac.activeBreakglass("sv", "/hr/a.pdf"));
         assertNull(rbac.activeBreakglass("sv", "/finance/a.pdf"));
@@ -133,7 +128,6 @@ class PostgresRoundTripTest {
         assertNull(rbac.activeBreakglass("sv", "/hr/a.pdf"));
         assertTrue(rbac.activeBreakglassReport().isEmpty());
 
-        // audit log trong DB
         AuditLog log = new AuditLog(tmp.resolve("audit.log"), db);
         log.log("S1", "1.2.3.4", "alice", "UPLOAD", "/a.txt", true);
         log.log("S1", "1.2.3.4", "bob", "DOWNLOAD", "/a.txt", false);

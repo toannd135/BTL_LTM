@@ -1,5 +1,3 @@
-"""Break-glass: cap quyen truy cap tep khan cap, co thoi han va bat buoc co ly do.
-Cung luat voi lenh FTP 'SITE BREAKGLASS GRANT': 1..480 phut, ly do toi thieu 5 ky tu, khong tu cap cho chinh minh."""
 from datetime import timedelta
 
 from fastapi import APIRouter, Depends, Form, Request

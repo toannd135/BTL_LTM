@@ -8,14 +8,6 @@ import java.util.Base64;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
-/**
- * Bam mat khau bang PBKDF2-HMAC-SHA256 co salt ngau nhien.
- * Dinh dang luu: pbkdf2$<iterations>$<salt base64>$<hash base64>
- * Tao hash: java -cp ftpserver.jar ftpserver.auth.PasswordHasher <mat-khau>
- *
- * <p>So vong lap duoc luu trong chuoi hash nen co the tang {@code ITERATIONS} ma hash cu van xac thuc duoc.
- * Dung boi {@link UserManager} (dang nhap) va {@link SeedAccounts} (doi mat khau tai khoan mau).
- */
 public final class PasswordHasher {
 
     private static final String PREFIX = "pbkdf2";
@@ -26,7 +18,6 @@ public final class PasswordHasher {
 
     private PasswordHasher() {}
 
-    /** Bam mat khau voi salt moi; ket qua o dinh dang {@code pbkdf2$iter$salt$hash}. */
     public static String hash(String password) {
         byte[] salt = new byte[SALT_BYTES];
         RANDOM.nextBytes(salt);
@@ -35,7 +26,6 @@ public final class PasswordHasher {
         return PREFIX + "$" + ITERATIONS + "$" + b64.encodeToString(salt) + "$" + b64.encodeToString(derivedKey);
     }
 
-    /** true neu chuoi co dung 4 phan dinh dang PBKDF2 va giai ma duoc (khong kiem tra mat khau). */
     public static boolean isValidFormat(String stored) {
         if (stored == null) {
             return false;
@@ -54,7 +44,6 @@ public final class PasswordHasher {
         }
     }
 
-    /** So sanh thoi gian khong doi. false neu stored sai dinh dang hoac password null. */
     public static boolean verify(String password, String stored) {
         if (password == null || !isValidFormat(stored)) {
             return false;
@@ -75,7 +64,6 @@ public final class PasswordHasher {
         }
     }
 
-    /** Cong cu dong lenh: in hash cua mat khau truyen vao. */
     public static void main(String[] args) {
         if (args.length != 1) {
             System.err.println("Usage: java -cp ftpserver.jar ftpserver.auth.PasswordHasher <password>");

@@ -44,7 +44,6 @@
 </div>
 <script>document.getElementById('loadedAt').textContent = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });</script>
 
-{# Canh bao gon mot dong de khong day luoi xuong #}
 {% if malware %}<div id="malware-alert" data-key="{{ malware[0].ts }}" class="alert alert-danger d-flex align-items-center gap-2 py-2 mb-3">
   <strong class="text-nowrap">Đã chặn mã độc {{ malware|length }}{{ '+' if malware|length >= 5 }} lần / 24 giờ.</strong>
   <span class="text-truncate">Gần nhất: {{ malware[0].user }} · {{ malware[0].detail }}</span>
@@ -90,7 +89,6 @@
     </a>{% endif %}
 </div>
 
-{# ---------- Luoi chinh: vua khung hinh tren man hinh lon, moi khoi tu cuon ben trong ---------- #}
 <div class="dash-grid {{ 'audit' if activity else 'ops' }}">
 
   {% if activity %}
@@ -234,7 +232,6 @@
 </div>
 
 <script>
-  // Tab bang xep hang + rut gon gio (HH:MM) cho cac o hep
   (function () {
     var p = document.getElementById('rankPanel'); if (p) p.querySelectorAll('[data-tab]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -258,14 +255,11 @@
     Chart.defaults.font.family = getComputedStyle(document.body).fontFamily; Chart.defaults.font.size = 11; Chart.defaults.color = '#667085';
     var ds = [['CLEAN', 'Sạch', '#17b26a'], ['PENDING', 'Chờ quét', '#f79009'], ['INFECTED', 'Nhiễm', '#f04438'], ['QUARANTINED', 'Cách ly', '#98a2b3']]
       .map(function (x) { return { label: x[1], data: d.series[x[0]], backgroundColor: x[2] }; });
-    // Tong so tep moi ngay: ngay bang 0 thi tooltip ghi "Khong co tep moi" thay vi de trong
     var totals = labels.map(function (_, i) { return ds.reduce(function (sum, s) { return sum + (s.data[i] || 0); }, 0); });
     new Chart(document.getElementById('intakeChart'), { type: 'bar', data: { labels: labels, datasets: ds },
       options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
         datasets: { bar: { borderRadius: 2, maxBarThickness: 28, categoryPercentage: .7 } },
         plugins: { legend: { display: false }, tooltip: { backgroundColor: '#1d2433', padding: 10, boxPadding: 4, usePointStyle: true,
-          // Chi hien loai tep co so luong > 0. Ngay khong co tep: giu lai dung 1 dong de tooltip khong bi rong
-          // (danh sach rong lam it[0] la undefined va Chart.js loi khi ve).
           filter: function (it, i) { return it.parsed.y > 0 || (totals[it.dataIndex] === 0 && i === 0); },
           callbacks: {
             title: function (it) { return it.length ? 'Ngày ' + labels[it[0].dataIndex] : ''; },

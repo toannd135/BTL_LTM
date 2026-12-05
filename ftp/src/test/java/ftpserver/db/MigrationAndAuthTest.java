@@ -68,7 +68,7 @@ class MigrationAndAuthTest {
         User sv = um.authenticate("sv", "sv");
         assertNotNull(sv);
         assertEquals("user", sv.role());
-        assertEquals("/", sv.home()); // V009: thoi nhot trong "/sv", dung thu muc ca nhan /home/sv
+        assertEquals("/", sv.home());
         assertTrue(sv.canWrite());
         assertEquals(false, sv.canDelete());
     }
