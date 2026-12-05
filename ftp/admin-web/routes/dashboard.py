@@ -98,3 +98,4 @@ def search(request: Request, q: str = "", admin: str = Depends(require())):
                                  "ORDER BY id DESC LIMIT 20", (q, q)).fetchall()
                 results["audit"] = [audit_row(r) for r in rows]
     return render(request, "search.html", q=q, res=results)
+

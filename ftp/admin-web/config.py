@@ -70,3 +70,4 @@ EVENT_LABELS = {
     "ADMIN_FILE_RESTORE": "Khôi phục tệp", "ADMIN_FILE_DELETE": "Xóa hẳn tệp",
     "ADMIN_SESSION_KILL": "Yêu cầu ngắt phiên FTP", "QUARANTINE_EXPIRED": "Tự xóa tệp cách ly hết hạn",
 }
+

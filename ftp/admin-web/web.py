@@ -186,3 +186,4 @@ def client_ip(conn) -> str:
 
 def sql_like(text: str) -> str:
     return re.sub(r"([\\%_])", r"\\\1", text.lower())
+

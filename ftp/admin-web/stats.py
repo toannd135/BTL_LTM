@@ -257,3 +257,4 @@ def last_logins(c, usernames: list[str]) -> dict[str, str]:
     rows = c.execute(f"SELECT username, MAX(ts) last FROM audit_events WHERE event='LOGIN' AND result='OK' "
                      f"AND username IN ({placeholders}) GROUP BY username", tuple(usernames)).fetchall()
     return {r["username"]: r["last"] for r in rows}
+

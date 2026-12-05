@@ -70,3 +70,4 @@ def system_health() -> dict:
             "target": "%s:%d" % config.FTP_HEALTH, "mem_total": memory[0] if memory else None}
     _cache.update(at=now, data=data)
     return data
+

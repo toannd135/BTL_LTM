@@ -50,3 +50,4 @@ def logout(request: Request, csrf: str = Form(...)):
     if name:
         audit(name, "ADMIN_LOGOUT", "web admin logout")
     return back("/login")
+

@@ -69,3 +69,4 @@ def breakglass_revoke(grant_id: int, request: Request, admin: str = Depends(requ
     else:
         flash(request, f"Khong tim thay #{grant_id} dang hieu luc", "danger")
     return back("/breakglass")
+

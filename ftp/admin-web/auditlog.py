@@ -72,3 +72,4 @@ def count_audit(event="", user="", result="", since="", until="", ip="", session
     where, args = _build_where(event, user, result, ip, session, since, until)
     with db() as c:
         return c.execute("SELECT COUNT(*) FROM audit_events" + where, args).fetchone()[0]
+

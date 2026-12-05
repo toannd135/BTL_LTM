@@ -27,3 +27,4 @@ def request_kill(session_id: str, server_id: str) -> dict | None:
             return None
         c.execute("UPDATE ftp_sessions SET kill_requested=1 WHERE id=? AND server_id=?", (session_id, server_id))
     return {"ip": row["ip"] or "-", "username": row["username"]}
+

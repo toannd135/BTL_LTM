@@ -77,3 +77,4 @@ def norm_scope(scope: str) -> str | None:
     if any(p in ("..", ".") for p in parts):
         return None
     return "/" + "/".join(parts)
+

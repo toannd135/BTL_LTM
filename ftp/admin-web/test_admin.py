@@ -672,3 +672,4 @@ with db.db() as d:
     d.execute("DELETE FROM files WHERE path LIKE '/ret/%'")
 
 print("\nALL ADMIN TESTS PASSED")
+

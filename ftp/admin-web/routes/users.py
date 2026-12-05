@@ -198,3 +198,4 @@ def reset_password(username: str, request: Request, admin: str = Depends(require
     audit(admin, "ADMIN_RESET_PASSWORD", username)
     flash(request, f"Đã đặt lại mật khẩu cho {username}")
     return back("/users")
+
