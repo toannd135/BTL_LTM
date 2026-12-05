@@ -1,4 +1,3 @@
-
 import re
 from datetime import datetime, timedelta, timezone
 
@@ -18,16 +17,18 @@ RANGES = {"24h": (24, 1, "24 giờ qua"), "7d": (168, 24, "7 ngày qua"), "30d":
 
 SERIES_NAMES = ("LOGIN", "UPLOAD", "DOWNLOAD", "LOGIN_FAIL", "MALWARE", "UP_BYTES", "DOWN_BYTES")
 
-def since_iso(hours: int) -> str:
 
+def since_iso(hours: int) -> str:
     return (datetime.now(timezone.utc) - timedelta(hours=hours)).strftime(ISO_FMT)
+
 
 def _bytes_in(detail: str) -> int | None:
     m = BYTES_RE.search(detail or "")
     return int(m.group(1)) if m else None
 
-def data_years() -> list[int]:
 
+
+def data_years() -> list[int]:
     this_year = datetime.now(VN_TZ).year
     first_year = this_year
     try:
@@ -40,18 +41,20 @@ def data_years() -> list[int]:
         pass
     return list(range(this_year, first_year - 1, -1))
 
-def _vn_month_start_utc(year: int, month: int) -> str:
 
+def _vn_month_start_utc(year: int, month: int) -> str:
     return datetime(year, month, 1, tzinfo=VN_TZ).astimezone(timezone.utc).strftime(ISO_FMT)
+
 
 def _next_month(year: int, month: int) -> tuple[int, int]:
     return (year + 1, 1) if month == 12 else (year, month + 1)
 
+
 def _prev_month(year: int, month: int) -> tuple[int, int]:
     return (year - 1, 12) if month == 1 else (year, month - 1)
 
-def calendar_period(rng: str, m: str = "", y: str = "", years: list[int] | None = None) -> dict | None:
 
+def calendar_period(rng: str, m: str = "", y: str = "", years: list[int] | None = None) -> dict | None:
     if years is None:
         years = data_years()
     now = datetime.now(VN_TZ)
@@ -82,8 +85,9 @@ def calendar_period(rng: str, m: str = "", y: str = "", years: list[int] | None 
 
     return None
 
-def _fill_series(n_slots: int, slot_of, since: str, until: str = "") -> dict[str, list[int]]:
 
+
+def _fill_series(n_slots: int, slot_of, since: str, until: str = "") -> dict[str, list[int]]:
     series = {name: [0] * n_slots for name in SERIES_NAMES}
     time_filter, args = "ts >= ?", (since,)
     if until:
@@ -112,15 +116,15 @@ def _fill_series(n_slots: int, slot_of, since: str, until: str = "") -> dict[str
             series["UP_BYTES" if r["event"] == "UPLOAD" else "DOWN_BYTES"][i] += size
     return series
 
-def _utc_hour(h: str) -> datetime | None:
 
+def _utc_hour(h: str) -> datetime | None:
     try:
         return datetime.strptime(h, "%Y-%m-%dT%H").replace(tzinfo=timezone.utc)
     except ValueError:
         return None
 
-def activity_by_hour(hours: int = 24, bucket: int = 1) -> dict:
 
+def activity_by_hour(hours: int = 24, bucket: int = 1) -> dict:
     daily = bucket >= 24
     now = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
     if daily:
@@ -138,8 +142,8 @@ def activity_by_hour(hours: int = 24, bucket: int = 1) -> dict:
     series = _fill_series(n_slots, slot_of, since=slots[0].strftime("%Y-%m-%dT%H"))
     return {"slots": [t.strftime("%Y-%m-%dT%H:00:00Z") for t in slots], "series": series, "daily": daily}
 
-def activity_calendar(period: dict) -> dict:
 
+def activity_calendar(period: dict) -> dict:
     year, month = period["y"], period["m"]
     if period["unit"] == "day":
         next_y, next_m = _next_month(year, month)
@@ -164,8 +168,9 @@ def activity_calendar(period: dict) -> dict:
     series = _fill_series(len(keys), slot_of, since=period["since"], until=period["until"])
     return {"slots": keys, "labels": labels, "full": full, "series": series, "daily": True, "unit": period["unit"]}
 
-def traffic_since(since: str, top: int = 5, until: str = "") -> dict:
 
+
+def traffic_since(since: str, top: int = 5, until: str = "") -> dict:
     up = down = 0
     per_user: dict[str, list[int]] = {}
     with db() as c:
@@ -186,23 +191,23 @@ def traffic_since(since: str, top: int = 5, until: str = "") -> dict:
     users.sort(key=lambda u: u[1] + u[2], reverse=True)
     return {"up": up, "down": down, "users": users[:top]}
 
-def failed_login_ips(since: str, top: int = 5, until: str = "") -> list:
 
+def failed_login_ips(since: str, top: int = 5, until: str = "") -> list:
     with db() as c:
         return c.execute("SELECT COALESCE(ip, '-') ip, COUNT(*) n, COUNT(DISTINCT username) users, MAX(ts) last "
                          "FROM audit_events WHERE event='LOGIN' AND result='FAIL' AND ts >= ? AND ts < ? "
                          "GROUP BY COALESCE(ip, '-') ORDER BY n DESC, last DESC LIMIT ?",
                          (since, until or "9999", top)).fetchall()
 
-def trend(current: int, previous: int) -> dict | None:
 
+def trend(current: int, previous: int) -> dict | None:
     if previous == 0:
         return {"pct": None, "up": True} if current else None
     pct = round((current - previous) / previous * 100)
     return {"pct": pct, "up": current >= previous, "label": ">999%" if abs(pct) > 999 else f"{abs(pct)}%"}
 
-def range_display(rng: str, period: dict | None, now_vn: datetime) -> dict:
 
+def range_display(rng: str, period: dict | None, now_vn: datetime) -> dict:
     if period:
         start = datetime.strptime(period["since"], ISO_FMT).replace(tzinfo=timezone.utc).astimezone(VN_TZ)
         end = datetime.strptime(period["until"], ISO_FMT).replace(tzinfo=timezone.utc).astimezone(VN_TZ)
@@ -214,23 +219,24 @@ def range_display(rng: str, period: dict | None, now_vn: datetime) -> dict:
     fmt = "%d/%m %H:%M" if rng == "24h" else "%d/%m/%Y"
     return {"range_title": label.capitalize(), "range_dates": f"{start.strftime(fmt)} – {now_vn.strftime(fmt)}"}
 
-def storage_stats(c, top: int = 5) -> dict:
 
+
+def storage_stats(c, top: int = 5) -> dict:
     total = c.execute("SELECT COUNT(*) n, COALESCE(SUM(size), 0) s FROM files").fetchone()
     owners = c.execute("SELECT COALESCE(o.owner, '') who, COUNT(*) n, COALESCE(SUM(f.size), 0) s FROM files f "
                        "LEFT JOIN file_owner o ON o.path = f.path GROUP BY COALESCE(o.owner, '') "
                        "ORDER BY s DESC LIMIT ?", (top,)).fetchall()
     return {"count": total["n"], "bytes": total["s"], "owners": owners}
 
-def security_alerts(c, limit: int = 6) -> list:
 
+def security_alerts(c, limit: int = 6) -> list:
     return c.execute("SELECT f.id, f.path, f.size, f.sha256, f.status, f.detail, f.updated_at, o.owner FROM files f "
                      "LEFT JOIN file_owner o ON o.path = f.path WHERE f.status IN ('INFECTED','QUARANTINED') "
                      "ORDER BY CASE f.status WHEN 'INFECTED' THEN 0 ELSE 1 END, f.updated_at DESC LIMIT ?",
                      (limit,)).fetchall()
 
-def files_by_day(c, statuses: tuple, days: int = 14) -> dict:
 
+def files_by_day(c, statuses: tuple, days: int = 14) -> dict:
     today = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
     slots = [today - timedelta(days=k) for k in range(days - 1, -1, -1)]
     index = {d.strftime("%Y-%m-%d"): i for i, d in enumerate(slots)}
@@ -243,8 +249,8 @@ def files_by_day(c, statuses: tuple, days: int = 14) -> dict:
             total_bytes[i] += r["size"]
     return {"slots": [d.strftime("%Y-%m-%dT00:00:00Z") for d in slots], "series": series, "bytes": total_bytes}
 
-def last_logins(c, usernames: list[str]) -> dict[str, str]:
 
+def last_logins(c, usernames: list[str]) -> dict[str, str]:
     if not usernames:
         return {}
     placeholders = ",".join("?" * len(usernames))

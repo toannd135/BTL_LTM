@@ -1,4 +1,3 @@
-
 import os
 import re
 import secrets
@@ -8,12 +7,13 @@ import storage
 
 BASE = Path(__file__).parent
 
-def _find_ftp_home() -> Path:
 
+def _find_ftp_home() -> Path:
     if os.environ.get("FTP_HOME"):
         return Path(os.environ["FTP_HOME"])
     sibling = BASE.parent / "ftp"
     return sibling if sibling.is_dir() else BASE.parent
+
 
 FTP_HOME = _find_ftp_home()
 ROOT = Path(os.environ.get("FTP_ROOT", FTP_HOME / "ftproot")).resolve()
@@ -32,18 +32,13 @@ FTP_HEALTH = (os.environ.get("FTP_HEALTH_HOST", "127.0.0.1"), int(os.environ.get
 
 WEB_PERMS = {"user:manage", "role:manage", "audit:view", "scan:view", "scan:manage", "scan:restore", "scan:purge",
              "breakglass:grant"}
-
 LOGIN_PERMS = WEB_PERMS - {"scan:view"}
-
 SCAN_VIEW = ("scan:view", "scan:manage")
-
 PERM_HIGH = {"breakglass:grant", "user:manage", "role:manage", "scan:manage", "scan:restore", "scan:purge", "config:manage",
              "file:manage", "file:delete", "file:overwrite"}
 
 ROLE_COMPAT = {"system_admin": ("admin", 0), "security_auditor": ("readonly", 1)}
-
 SOD_CONFLICTS = [{"system_admin", "security_auditor"}]
-
 PRIVILEGED_ROLES = {"system_admin", "security_auditor"}
 ROLE_LABELS = {"system_admin": "Quản trị hệ thống", "security_auditor": "Kiểm toán bảo mật",
                "file_manager": "Quản lý tệp", "employee": "Nhân viên"}

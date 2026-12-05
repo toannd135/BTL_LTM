@@ -1,4 +1,3 @@
-
 import os
 import shutil
 import socket
@@ -10,8 +9,8 @@ import config
 CACHE_SECONDS = 10
 _cache = {"at": 0.0, "data": None}
 
-def _memory() -> tuple[int, int] | None:
 
+def _memory() -> tuple[int, int] | None:
     try:
         info = {}
         for line in Path("/proc/meminfo").read_text().splitlines():
@@ -22,8 +21,8 @@ def _memory() -> tuple[int, int] | None:
     except (OSError, KeyError, ValueError):
         return None
 
-def _ftp_latency_ms() -> int | None:
 
+def _ftp_latency_ms() -> int | None:
     start = time.monotonic()
     try:
         with socket.create_connection(config.FTP_HEALTH, timeout=0.5):
@@ -31,12 +30,13 @@ def _ftp_latency_ms() -> int | None:
     except OSError:
         return None
 
-def _cpu_percent() -> int | None:
 
+def _cpu_percent() -> int | None:
     try:
         return min(100, round(os.getloadavg()[0] / (os.cpu_count() or 1) * 100))
-    except OSError:
+    except (AttributeError, OSError):
         return None
+
 
 def _disk() -> dict | None:
     try:
@@ -44,6 +44,7 @@ def _disk() -> dict | None:
         return {"pct": round(usage.used / usage.total * 100), "used": usage.used, "total": usage.total}
     except OSError:
         return None
+
 
 def system_health() -> dict:
     now = time.monotonic()

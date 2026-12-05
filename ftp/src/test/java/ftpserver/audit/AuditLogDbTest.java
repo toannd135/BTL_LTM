@@ -27,7 +27,7 @@ class AuditLogDbTest {
         assertEquals(3, log.recent(10, null, null).size());
         List<String> alice = log.recent(10, "alice", null);
         assertEquals(2, alice.size());
-        assertTrue(alice.get(0).contains("DOWNLOAD")); // moi nhat truoc
+        assertTrue(alice.get(0).contains("DOWNLOAD"));
         assertEquals(1, log.recent(10, "bob", "DOWNLOAD").size());
         assertEquals(1, log.recent(1, null, null).size());
     }

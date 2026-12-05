@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import hashlib
@@ -9,11 +8,12 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
 
+
 class StorageError(Exception):
     pass
 
-def _s3err(fn):
 
+def _s3err(fn):
     import functools
 
     @functools.wraps(fn)
@@ -31,11 +31,13 @@ def _s3err(fn):
             raise
     return wrapper
 
+
 def _hash_stream(chunks) -> str:
     h = hashlib.sha256()
     for chunk in chunks:
         h.update(chunk)
     return h.hexdigest()
+
 
 class LocalStorage:
     kind = "local"
@@ -82,6 +84,7 @@ class LocalStorage:
 
     def purge(self, qpath: str) -> None:
         Path(qpath).unlink(missing_ok=True)
+
 
 class S3Storage:
     kind = "s3"
@@ -147,7 +150,6 @@ class S3Storage:
 
     @contextmanager
     def local_copy(self, rel: str):
-
         fd, name = tempfile.mkstemp(prefix="ftpadmin-scan-")
         os.close(fd)
         try:
@@ -191,6 +193,7 @@ class S3Storage:
     def purge(self, qpath: str) -> None:
         qb, qk = self._parse_q(qpath)
         self.s3.delete_object(Bucket=qb, Key=qk)
+
 
 def from_env(root: Path, quarantine: Path):
     endpoint = os.environ.get("FTP_S3_ENDPOINT", "").strip()

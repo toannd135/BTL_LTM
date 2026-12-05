@@ -36,7 +36,6 @@ class PathResolverTest {
     }
 
     @Test void absolutePath_isRelativeToRoot_notOsRoot() throws Exception {
-        // "/etc/passwd" cua FTP la <root>/etc/passwd, khong bao gio la /etc/passwd that cua he dieu hanh
         assertEquals(root.toRealPath().resolve("etc/passwd"), resolver.resolve(root.resolve("docs"), "/etc/passwd"));
     }
 

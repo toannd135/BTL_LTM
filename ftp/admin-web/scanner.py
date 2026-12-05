@@ -1,4 +1,3 @@
-
 import shutil
 import socket
 import struct
@@ -12,16 +11,17 @@ import config
 CLAMD_DEFAULT_PORT = 3310
 CHUNK_SIZE = 64 * 1024
 
-def _clamd_address(hostport: str) -> tuple[str, int]:
 
+def _clamd_address(hostport: str) -> tuple[str, int]:
     host, _, port = hostport.partition(":")
     return host, int(port or CLAMD_DEFAULT_PORT)
+
 
 def clamav_available() -> bool:
     return bool(config.CLAMD or shutil.which("clamdscan") or shutil.which("clamscan"))
 
-def scan_with_clamd(path: Path, hostport: str, timeout: float = 120.0) -> tuple[str, str]:
 
+def scan_with_clamd(path: Path, hostport: str, timeout: float = 120.0) -> tuple[str, str]:
     try:
         with socket.create_connection(_clamd_address(hostport), timeout=timeout) as s, open(path, "rb") as f:
             s.sendall(b"zINSTREAM\0")
@@ -43,8 +43,8 @@ def scan_with_clamd(path: Path, hostport: str, timeout: float = 120.0) -> tuple[
         return "INFECTED", text.removeprefix("stream:").removesuffix("FOUND").strip()
     return "PENDING", f"clamd: {text or 'empty reply'}"
 
-def _scan_with_program(path: Path) -> tuple[str, str]:
 
+def _scan_with_program(path: Path) -> tuple[str, str]:
     error = "Chua cai ClamAV (clamscan/clamdscan)"
     for program in ("clamdscan", "clamscan"):
         if not shutil.which(program):
@@ -62,13 +62,14 @@ def _scan_with_program(path: Path) -> tuple[str, str]:
         error = f"{program} loi: {(result.stderr or result.stdout).strip()[:150]}"
     return "PENDING", error
 
+
 def scan_file(path: Path) -> tuple[str, str]:
     if config.CLAMD:
         return scan_with_clamd(path, config.CLAMD)
     return _scan_with_program(path)
 
-def clamd_stale_days(max_age: int = 3) -> int | None:
 
+def clamd_stale_days(max_age: int = 3) -> int | None:
     if not config.CLAMD:
         return None
     try:

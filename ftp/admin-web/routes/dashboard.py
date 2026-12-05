@@ -1,4 +1,3 @@
-
 from datetime import datetime
 
 from fastapi import APIRouter, Depends, Request
@@ -13,8 +12,8 @@ from web import render, sql_like
 
 router = APIRouter()
 
-def _audit_section(period: dict | None, rng: str) -> dict:
 
+def _audit_section(period: dict | None, rng: str) -> dict:
     if period:
         since, until, prev_since = period["since"], period["until"], period["prev"]
         activity = stats.activity_calendar(period)
@@ -43,6 +42,7 @@ def _audit_section(period: dict | None, rng: str) -> dict:
         },
     }
 
+
 @router.get("/")
 def dashboard(request: Request, range: str = "24h", m: str = "", y: str = "", admin: str = Depends(require())):
     perms = set(request.session["perms"])
@@ -54,7 +54,6 @@ def dashboard(request: Request, range: str = "24h", m: str = "", y: str = "", ad
     now_vn = datetime.now(stats.VN_TZ)
 
     ctx = {
-
         "users": None, "files": None, "storage": None, "alerts": None, "intake": None,
         "rows": [], "failed_logins": 0, "activity": None, "traffic": None, "fail_ips": [], "malware": [], "trends": {},
         "clamd_stale": clamd_stale_days(),
@@ -77,9 +76,9 @@ def dashboard(request: Request, range: str = "24h", m: str = "", y: str = "", ad
 
     return render(request, "dashboard.html", **ctx)
 
+
 @router.get("/search")
 def search(request: Request, q: str = "", admin: str = Depends(require())):
-
     perms = set(request.session["perms"])
     q = q.strip()[:120]
     results = {"users": [], "files": [], "audit": []}

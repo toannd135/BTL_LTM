@@ -17,12 +17,10 @@ public class DataConnection {
     private Socket socket;
     private TlsSupport tls;
 
-    /** Khac null: ket noi du lieu duoc boc TLS (PROT P). */
     public void setTls(TlsSupport tls) {
         this.tls = tls;
     }
 
-    /** Mo ServerSocket tren cong trong dau tien trong khoang [portMin, portMax]. */
     public int openPassive(int portMin, int portMax) throws IOException {
         for (int port = portMin; port <= portMax; port++) {
             try {
@@ -30,24 +28,16 @@ public class DataConnection {
                 mode = DataMode.PASSIVE;
                 return port;
             } catch (IOException ignored) {
-                // cong nay dang ban, thu cong ke tiep
             }
         }
         throw new IOException("No free data port in range " + portMin + "-" + portMax);
     }
 
-    /** Che do PORT: ghi nho dia chi client se noi toi khi {@link #establish} duoc goi. */
     public void setActiveTarget(InetAddress address, int port) {
         mode = DataMode.ACTIVE;
         activeTarget = new InetSocketAddress(address, port);
     }
 
-    /**
-     * Thiet lap ket noi that su. Goi luc LIST/RETR/STOR chay, KHONG goi luc xu ly PASV.
-     *
-     * @param timeoutMs thoi gian cho client noi vao (PASV) hoac cho noi ra client (PORT)
-     * @throws IOException chua PASV/PORT, het thoi gian cho, hoac bat tay TLS that bai
-     */
     public Socket establish(int timeoutMs) throws IOException {
         if (mode == DataMode.PASSIVE) {
             passiveSocket.setSoTimeout(timeoutMs);
@@ -71,7 +61,6 @@ public class DataConnection {
         return socket;
     }
 
-    /** Dong socket du lieu va socket lang nghe PASV, quay ve che do NONE. Goi nhieu lan khong sao. */
     public void close() {
         closeQuietly(socket);
         closeQuietly(passiveSocket);

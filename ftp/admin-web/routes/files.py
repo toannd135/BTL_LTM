@@ -1,4 +1,3 @@
-
 import csv
 import io
 from datetime import datetime, timezone
@@ -23,8 +22,8 @@ SCAN_BATCH = 20
 BULK_MAX = 50
 EXPORT_MAX = 50000
 BULK_LABELS = {"scan": "Quét", "approve": "Duyệt sạch", "quarantine": "Cách ly", "delete": "Xóa hẳn"}
-
 BULK_PERM = {"scan": "scan:manage", "approve": "scan:manage", "quarantine": "scan:manage", "delete": "scan:purge"}
+
 
 @router.get("/files")
 def files_page(request: Request, status: str = "", q: str = "", ext: str = "", owner: str = "", page: str = "1",
@@ -46,13 +45,14 @@ def files_page(request: Request, status: str = "", q: str = "", ext: str = "", o
                   export_url=export_url, bulk_max=BULK_MAX, clamav=clamav_available(), clamd_stale=clamd_stale_days(),
                   **filters)
 
-def _csv_safe(value):
 
+def _csv_safe(value):
     if value is None:
         return ""
     if isinstance(value, str) and value[:1] in ("=", "+", "-", "@"):
         return "'" + value
     return value
+
 
 @router.get("/files/export.csv")
 def files_export(request: Request, status: str = "", q: str = "", ext: str = "", owner: str = "",
@@ -78,13 +78,20 @@ def files_export(request: Request, status: str = "", q: str = "", ext: str = "",
     return Response(buf.getvalue(), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{filename}"'})
 
+
 @router.post("/files/sync")
 def files_sync(request: Request, admin: str = Depends(require("scan:manage")), csrf: str = Form(...)):
     check_csrf(request, csrf)
-    added, changed = sync_files()
+    try:
+        added, changed = sync_files()
+    except (storage.StorageError, OSError) as e:
+        audit(admin, "ADMIN_FILE_SYNC", str(e), ok=False)
+        flash(request, f"Không thể đồng bộ kho tệp: {e}", "danger")
+        return back(files_return(request))
     audit(admin, "ADMIN_FILE_SYNC", f"added={added} changed={changed}")
     flash(request, f"Đồng bộ xong: {added} tệp mới, {changed} tệp thay đổi")
     return back(files_return(request))
+
 
 @router.post("/files/{file_id}/scan")
 def file_scan(file_id: int, request: Request, admin: str = Depends(require("scan:manage")), csrf: str = Form(...)):
@@ -98,9 +105,9 @@ def file_scan(file_id: int, request: Request, admin: str = Depends(require("scan
         flash(request, msg, kind)
     return back(files_return(request))
 
+
 @router.post("/files/scan-pending")
 def files_scan_pending(request: Request, admin: str = Depends(require("scan:manage")), csrf: str = Form(...)):
-
     check_csrf(request, csrf)
     with db() as c:
         rows = c.execute("SELECT * FROM files WHERE status='PENDING' ORDER BY updated_at, id LIMIT ?",
@@ -127,12 +134,13 @@ def files_scan_pending(request: Request, admin: str = Depends(require("scan:mana
     flash(request, msg, "danger" if infected else "info")
     return back(files_return(request))
 
-def _flash_result(request: Request, state: str, text: str, success_msg: str) -> None:
 
+def _flash_result(request: Request, state: str, text: str, success_msg: str) -> None:
     if state == "err":
         flash(request, text, "danger")
     elif state == "ok":
         flash(request, success_msg)
+
 
 @router.post("/files/{file_id}/approve")
 def file_approve(file_id: int, request: Request, admin: str = Depends(require("scan:manage")), csrf: str = Form(...)):
@@ -141,12 +149,14 @@ def file_approve(file_id: int, request: Request, admin: str = Depends(require("s
     _flash_result(request, state, text, f"Đã duyệt {text}")
     return back(files_return(request))
 
+
 @router.post("/files/{file_id}/quarantine")
 def file_quarantine(file_id: int, request: Request, admin: str = Depends(require("scan:manage")), csrf: str = Form(...)):
     check_csrf(request, csrf)
     state, text = do_quarantine(admin, file_id)
     _flash_result(request, state, text, f"Đã cách ly {text}")
     return back(files_return(request))
+
 
 @router.post("/files/{file_id}/restore")
 def file_restore(file_id: int, request: Request, admin: str = Depends(require("scan:restore")), csrf: str = Form(...)):
@@ -155,16 +165,16 @@ def file_restore(file_id: int, request: Request, admin: str = Depends(require("s
     _flash_result(request, state, text, f"Da khoi phuc {text} (chuyển về trạng thái chờ quét, cần quét lại)")
     return back(files_return(request))
 
+
 @router.post("/files/{file_id}/delete")
 def file_delete(file_id: int, request: Request, admin: str = Depends(require("scan:purge")), csrf: str = Form(...)):
-
     check_csrf(request, csrf)
     state, text = do_delete(admin, file_id)
     _flash_result(request, state, text, f"Đã xóa hẳn {text}")
     return back(files_return(request))
 
-def _bulk_one(admin: str, action: str, file_id: int) -> str:
 
+def _bulk_one(admin: str, action: str, file_id: int) -> str:
     try:
         if action == "scan":
             with db() as c:
@@ -181,10 +191,10 @@ def _bulk_one(admin: str, action: str, file_id: int) -> str:
     except (storage.StorageError, OSError):
         return "fail"
 
+
 @router.post("/files/bulk")
 def files_bulk(request: Request, admin: str = Depends(require("scan:manage", "scan:purge")), csrf: str = Form(...),
                action: str = Form(...), ids: list[int] = Form(default=[])):
-
     check_csrf(request, csrf)
     ids = list(dict.fromkeys(ids))
     if action not in BULK_LABELS:

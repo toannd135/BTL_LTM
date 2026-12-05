@@ -1,10 +1,8 @@
-/* Giao diện chung cho FTP client (JavaFX Modena làm nền). */
 
 .root {
     -fx-font-size: 13px;
 }
 
-/* Thanh kết nối + công cụ trên cùng */
 .top-bar {
     -fx-background-color: derive(-fx-base, 8%);
     -fx-border-color: transparent transparent #d0d4da transparent;
@@ -19,7 +17,6 @@
     -fx-font-weight: bold;
 }
 
-/* Bảng: dòng cao hơn, cell có lề ngang */
 .table-row-cell {
     -fx-cell-size: 26px;
 }
@@ -33,7 +30,6 @@
     -fx-font-size: 14px;
 }
 
-/* Hàng nút dưới mỗi bảng */
 .action-bar {
     -fx-padding: 6 2 2 2;
     -fx-spacing: 8;
@@ -63,7 +59,6 @@
     -fx-text-fill: white;
 }
 
-/* Thanh trạng thái + nhật ký */
 .status-bar {
     -fx-padding: 6 8 6 8;
     -fx-border-color: #d0d4da transparent transparent transparent;

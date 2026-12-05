@@ -1,6 +1,6 @@
-
 import os, re, sys, tempfile
 from pathlib import Path
+from unittest.mock import patch
 
 tmp = Path(tempfile.mkdtemp())
 PG_URL = os.environ.get("ADMIN_TEST_PG_URL", "").strip()
@@ -14,7 +14,7 @@ for k in ("FTP_DB_USER", "FTP_DB_PASSWORD"):
 
 here = Path(__file__).parent
 mig = (here.parent / "ftp" if (here.parent / "ftp").is_dir() else here.parent) / "src/main/resources/db/migration"
-scripts = [(mig / l.strip()).read_text() for l in (mig / "index.txt").read_text().splitlines()
+scripts = [(mig / l.strip()).read_text(encoding="utf-8") for l in (mig / "index.txt").read_text(encoding="utf-8").splitlines()
            if l.strip() and not l.startswith("#")]
 import psycopg
 with psycopg.connect(PG_URL, autocommit=True) as conn:
@@ -115,7 +115,6 @@ with db.db() as d:
     check("khong khoa duoc admin cuoi cung/chinh minh", d.execute("SELECT enabled FROM users WHERE username='admin'").fetchone()[0] == 1)
 c.post("/users/admin/roles/remove", data={"role": "system_admin", "scope": "/", "csrf": t})
 check("khong tu go system_admin cua chinh minh / admin cuoi", ("system_admin", "/") in roles_of("admin"))
-
 c.post("/users", data={"username": "admin2", "password": "pw1234", "role": "system_admin", "csrf": t})
 c.post("/users/admin2/roles/remove", data={"role": "system_admin", "scope": "/", "csrf": t})
 check("go system_admin cua nguoi khac khi con admin khac", ("system_admin", "/") not in roles_of("admin2"))
@@ -134,7 +133,6 @@ c2 = login_as("admin2", "pw1234")
 check("admin2 khong dang nhap lai duoc", c2.get("/").status_code == 303)
 c3 = login_as("aud2", "pw1234")
 check("aud2 (security_auditor) vao duoc", c3.get("/").status_code == 200)
-
 c.post("/users", data={"username": "admin3", "password": "pw1234", "role": "system_admin", "csrf": t})
 c4 = login_as("admin3", "pw1234")
 check("admin3 (system_admin) vao duoc", c4.get("/").status_code == 200)
@@ -207,18 +205,39 @@ c.post("/users/sv/password", data={"password": "moi1234", "csrf": t})
 with db.db() as d:
     check("dat lai mat khau", security.verify_password("moi1234", d.execute("SELECT password_hash FROM users WHERE username='sv'").fetchone()[0]))
 
+real_clamav = os.environ.get("ADMIN_TEST_CLAMAV") == "1"
+if real_clamav and not (config.CLAMD or shutil.which("clamscan") or shutil.which("clamdscan")):
+    sys.exit("ADMIN_TEST_CLAMAV=1 requires ClamAV (FTP_CLAMD, clamscan or clamdscan)")
 (config.ROOT / "sv" / "ok.txt").write_text("hello")
-(config.ROOT / "sv" / "eicar.txt").write_text(r"X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*")
+sample = (r"X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"
+          if real_clamav else "quarantine workflow fixture")
+(config.ROOT / "sv" / "eicar.txt").write_text(sample)
 t = token(c, "/files")
+for storage_error in (PermissionError("Test storage unavailable"), storage.StorageError("Test storage unavailable")):
+    with patch.object(config.STORE, "sha256", side_effect=["0" * 64, storage_error]):
+        response = c.post("/files/sync", data={"csrf": t})
+    with db.db() as d:
+        records = d.execute("SELECT COUNT(*) FROM files").fetchone()[0]
+    sync_audit = auditlog.read_audit(1, event="ADMIN_FILE_SYNC")[0]
+    check(f"dong bo loi {type(storage_error).__name__}: bao loi, khong HTTP 500, rollback CSDL",
+          response.status_code == 303 and "Test storage unavailable" in c.get("/files").text and records == 0
+          and sync_audit["result"] == "FAIL")
 c.post("/files/sync", data={"csrf": t})
 with db.db() as d:
     files = {r["path"]: r for r in d.execute("SELECT * FROM files")}
 check("dong bo tim thay 2 tep, trang thai PENDING", set(files) == {"/sv/ok.txt", "/sv/eicar.txt"} and all(f["status"] == "PENDING" for f in files.values()))
-if shutil.which("clamscan") or shutil.which("clamdscan"):
+if real_clamav:
     c.post(f"/files/{files['/sv/eicar.txt']['id']}/scan", data={"csrf": t})
     with db.db() as d:
         st = d.execute("SELECT status FROM files WHERE path='/sv/eicar.txt'").fetchone()[0]
-    print("INFO ClamAV quet EICAR ->", st)
+    check("ClamAV that quet EICAR -> QUARANTINED", st == "QUARANTINED")
+else:
+    with patch("file_service.scan_file", return_value=("INFECTED", "Test-Signature")):
+        c.post(f"/files/{files['/sv/eicar.txt']['id']}/scan", data={"csrf": t})
+    with db.db() as d:
+        st = d.execute("SELECT status FROM files WHERE path='/sv/eicar.txt'").fetchone()[0]
+    check("scanner gia lap bao nhiem -> tu dong cach ly", st == "QUARANTINED")
+    print("SKIP ClamAV that: dat ADMIN_TEST_CLAMAV=1 de kiem thu EICAR")
 c.post(f"/files/{files['/sv/ok.txt']['id']}/approve", data={"csrf": t})
 with db.db() as d:
     check("duyet tep sach", d.execute("SELECT status FROM files WHERE path='/sv/ok.txt'").fetchone()[0] == "CLEAN")
@@ -265,7 +284,6 @@ with db.db() as d:
         d.execute("INSERT INTO files(path,size,mtime,sha256,status) VALUES (?,?,?,?,?)", (f"bulk/{i}.bin", 1, 1, "0" * 64, "PENDING"))
 fp = c.get("/files?status=PENDING&page=2&per_page=10").text
 check("files: loc + phan trang giu bo loc trong link", "status=PENDING" in fp and "page=3" in fp and count(fp, "/scan") == 10)
-
 check("admin (system_admin) khong co audit:view -> /audit 403", c.get("/audit").status_code == 403)
 a = login_as("auditor", "auditor")
 check("auditor dang nhap duoc", a.get("/").status_code == 200)
@@ -348,13 +366,11 @@ check("storage_stats khop tong bang files", st["count"] == real[0] and st["bytes
 dc = c.get("/").text
 check("dashboard admin (scan:manage) co dung luong luu tru, khong co luu luong (khong audit:view)",
       "Dung lượng lưu trữ" in dc and 'id="topStorage"' in dc and "alice" in dc and "Lưu lượng truyền" not in dc)
-
 fq = c.get("/files?q=OK.TXT").text
 check("files: tim khong phan biet hoa thuong + cot chu so huu", "/sv/ok.txt" in fq and "alice" in fq and "bulk/" not in fq)
 check("files: ky tu % trong o tim khong khop tat ca", "Không có tệp khớp" in c.get("/files?q=%25").text)
 fb = c.get("/files?q=bulk&per_page=10").text
 check("files: phan trang giu tu khoa tim", "q=bulk" in fb and "page=2" in fb and count(fb, "/scan") == 10)
-
 ts_login = ago(minutes=1)
 ev(ts_login, "auditor", "LOGIN", "OK", "ftp login")
 ev(ago(days=2), "auditor", "LOGIN", "OK", "ftp login")
@@ -366,7 +382,6 @@ check("files: loc ext=bin (bo dau cham, khong phan biet hoa)", "bulk/" in fe and
 fo = c.get("/files?owner=alice&per_page=50").text
 check("files: loc owner=alice", "/sv/ok.txt" in fo and "bulk/" not in fo)
 check("files: loc owner=- (chua co chu so huu)", "bulk/" in c.get("/files?owner=-").text)
-
 with db.db() as d:
     bids = [r[0] for r in d.execute("SELECT id FROM files WHERE path LIKE 'bulk/%' ORDER BY id LIMIT 3")]
     n_appr = d.execute("SELECT COUNT(*) FROM audit_events WHERE event='ADMIN_FILE_APPROVE'").fetchone()[0]
@@ -401,7 +416,6 @@ fa2 = a.get("/files").text
 check("auditor /files: khong nut dong bo / checkbox / thanh hang loat / menu thao tac",
       "Đồng bộ" not in fa2 and "/files/bulk" not in fa2 and "row-check" not in fa2 and "Thao tác ▾" not in fa2 and "Xuất CSV" in fa2)
 check("admin /files: co checkbox + thanh hang loat", "/files/bulk" in c.get("/files").text)
-
 ex = a.get("/files/export.csv?ext=txt")
 lines_csv = ex.text.lstrip("﻿").splitlines()
 check("export CSV (auditor): 200, text/csv, dung cot, theo bo loc", ex.status_code == 200 and ex.headers["content-type"].startswith("text/csv")
@@ -411,10 +425,8 @@ with db.db() as d:
     check("export CSV ghi audit SCAN_VIEW export=csv", d.execute("SELECT detail FROM audit_events WHERE event='SCAN_VIEW' "
           "ORDER BY id DESC LIMIT 1").fetchone()[0].startswith("export=csv rows="))
 check("export CSV chua dang nhap -> /login", TestClient(main.app, follow_redirects=False).get("/files/export.csv").headers.get("location") == "/login")
-
 check("/search admin thay tep", c.get("/search?q=ok.txt").status_code == 200 and "/sv/ok.txt" in c.get("/search?q=ok.txt").text)
 check("/search auditor 200", a.get("/search?q=auditor").status_code == 200)
-
 ev(ago(days=10), "rangeu", "LOGIN", "OK", "cu")
 ev(ago(minutes=2), "rangeu", "LOGIN", "OK", "moi")
 with db.db() as d:
@@ -486,12 +498,10 @@ auditlog.audit("sv", "MALWARE", "/sv/x.exe infected: Eicar-Test-Signature - uplo
 check("dashboard canh bao ma doc 24h", "Eicar-Test-Signature" in a.get("/").text)
 c.post("/logout", data={"csrf": token(c, "/users")})
 check("dang xuat", c.get("/users").status_code == 303)
-
 sys.path.insert(0, str(here / "scripts"))
 import migrate_personal_homes as mph
 
 class FakeS3:
-
     def __init__(self): self.b = {}
     def head_bucket(self, Bucket):
         if Bucket not in self.b: raise KeyError(Bucket)
@@ -516,7 +526,6 @@ with db.db() as d:
     d.execute("INSERT INTO files(path, size, mtime, sha256, status, quarantine_path) VALUES "
               "('/test/useruid.ini', 3, 0, 'h', 'CLEAN', NULL), ('/test/bad.exe', 3, 0, 'h2', 'QUARANTINED', 's3://q/9_bad.exe')")
     elig = mph.eligible_owners(d)
-
 check("migrate: chi nhan vien home '/' (khong fm/admin/auditor)", {"toan", "dung", "sv"} <= elig
       and not {"fm", "admin", "auditor"} & elig)
 
@@ -546,7 +555,6 @@ check("migrate apply: ACL chia se, files (ca tep cach ly), file_owner di theo", 
 lines = []
 check("migrate idempotent: chay lai khong con gi", mph.run(apply=True, store=fstore, out=lines.append) == 0
       and "Nothing to migrate." in lines)
-
 with db.db() as d:
     d.execute("INSERT INTO file_owner(path, owner) VALUES ('/dung-dir', 'dung'), ('/home/dung/dung-dir', 'dung'), ('/d2', 'dung')")
 (config.ROOT / "d2" / "sub").mkdir(parents=True); (config.ROOT / "d2" / "sub" / "f.txt").write_text("x")
@@ -555,7 +563,6 @@ rc = mph.run(apply=True, out=lines.append)
 check("migrate local: chuyen thu muc that, dich da co ban ghi -> CONFLICT bo qua", rc == 1
       and (config.ROOT / "home" / "dung" / "d2" / "sub" / "f.txt").read_text() == "x" and not (config.ROOT / "d2").exists()
       and any(l.startswith("CONFLICT /dung-dir") for l in lines))
-
 from datetime import datetime as _sdt, timedelta as _std, timezone as _stz
 import live_sessions
 
@@ -574,15 +581,16 @@ adm = login_as("admin", "admin")
 page = adm.get("/sessions")
 
 def js_syntax_errors(html: str) -> str:
-
     import shutil as _sh, subprocess as _sp, tempfile as _tf
     if not _sh.which("node"):
         return ""
     errors = []
     for js in re.findall(r"<script>(.*?)</script>", html, re.S):
-        with _tf.NamedTemporaryFile("w", suffix=".js", delete=False) as f:
-            f.write(js)
-        r = _sp.run(["node", "--check", f.name], capture_output=True, text=True)
+        with _tf.TemporaryDirectory() as js_dir:
+            js_file = Path(js_dir) / "check.js"
+            js_file.write_text(js, encoding="utf-8")
+            r = _sp.run(["node", "--check", str(js_file)], capture_output=True,
+                        text=True, encoding="utf-8", timeout=15)
         if r.returncode:
             errors.append(next((l for l in r.stderr.splitlines() if "Error" in l), r.stderr.strip()[:200]))
     return "; ".join(errors)

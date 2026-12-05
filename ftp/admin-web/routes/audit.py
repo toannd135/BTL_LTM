@@ -1,4 +1,3 @@
-
 import re
 from datetime import datetime, timedelta, timezone
 
@@ -18,8 +17,8 @@ FIXED_HOURS = {"24h": 24, "7d": 168, "30d": 720}
 ISO_MINUTE_RE = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?")
 MAX_TZ_OFFSET_MIN = 14 * 60
 
-def audit_period(rng: str, frm: str, to: str, tzo: str, m: str = "", y: str = "", years=None) -> tuple[str, str, str]:
 
+def audit_period(rng: str, frm: str, to: str, tzo: str, m: str = "", y: str = "", years=None) -> tuple[str, str, str]:
     now = datetime.now(timezone.utc)
 
     if rng in FIXED_HOURS:
@@ -43,6 +42,7 @@ def audit_period(rng: str, frm: str, to: str, tzo: str, m: str = "", y: str = ""
     frm, to = clean(frm), clean(to)
     return ("custom" if frm or to else ""), frm, to
 
+
 @router.get("/audit")
 def audit_page(request: Request, event: str = "", user: str = "", result: str = "", page: str = "1",
                per_page: str = str(config.DEFAULT_PER_PAGE), ip: str = "", session: str = "", range: str = "",
@@ -60,7 +60,6 @@ def audit_page(request: Request, event: str = "", user: str = "", result: str = 
 
     return render(request, "audit.html", rows=rows, pg=pg, event=event, user=user, result=result, ip=ip,
                   session=session, range=rng, ranges=AUDIT_RANGES, years=years, tzo=tzo,
-
                   frm=since if rng == "custom" else "", to=until if rng == "custom" else "",
                   m=m if rng == "month" else "", y=y if rng == "year" else "",
                   this_month=datetime.now(VN_TZ).strftime("%Y-%m"),

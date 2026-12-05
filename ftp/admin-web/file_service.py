@@ -1,4 +1,3 @@
-
 import re
 
 from fastapi import HTTPException
@@ -16,18 +15,18 @@ STORE = config.STORE
 
 FILES_FROM = " FROM files f LEFT JOIN file_owner o ON o.path = f.path"
 
+
 def get_file(c, file_id: int):
     row = c.execute("SELECT * FROM files WHERE id=?", (file_id,)).fetchone()
     if not row:
         raise HTTPException(404)
     return row
 
-def sync_files() -> tuple[int, int]:
 
+def sync_files() -> tuple[int, int]:
     added = changed = 0
     seen = set()
     with db() as c:
-
         c.execute("DELETE FROM files WHERE path NOT LIKE '/%' AND '/' || path IN (SELECT path FROM files)")
         c.execute("UPDATE files SET path = '/' || path WHERE path NOT LIKE '/%'")
 
@@ -49,8 +48,8 @@ def sync_files() -> tuple[int, int]:
                 c.execute("DELETE FROM files WHERE id=?", (row["id"],))
     return added, changed
 
-def scan_file_row(admin: str, row) -> tuple[str, str]:
 
+def scan_file_row(admin: str, row) -> tuple[str, str]:
     with STORE.local_copy(row["path"]) as local_file:
         status, detail = scan_file(local_file)
     now = utc_now()
@@ -71,8 +70,8 @@ def scan_file_row(admin: str, row) -> tuple[str, str]:
     audit(admin, "ADMIN_FILE_QUARANTINE", f"{row['path']} (auto: {detail})")
     return "danger", f"{row['path']}: INFECTED - {detail}; đã tự động cách ly"
 
-def do_approve(admin: str, file_id: int) -> tuple[str, str]:
 
+def do_approve(admin: str, file_id: int) -> tuple[str, str]:
     with db() as c:
         row = get_file(c, file_id)
         if row["status"] not in ("PENDING", "INFECTED"):
@@ -82,8 +81,8 @@ def do_approve(admin: str, file_id: int) -> tuple[str, str]:
     audit(admin, "ADMIN_FILE_APPROVE", row["path"])
     return "ok", row["path"]
 
-def do_quarantine(admin: str, file_id: int) -> tuple[str, str]:
 
+def do_quarantine(admin: str, file_id: int) -> tuple[str, str]:
     with db() as c:
         row = get_file(c, file_id)
         if row["status"] == "QUARANTINED":
@@ -94,8 +93,8 @@ def do_quarantine(admin: str, file_id: int) -> tuple[str, str]:
     audit(admin, "ADMIN_FILE_QUARANTINE", row["path"])
     return "ok", row["path"]
 
-def do_delete(admin: str, file_id: int) -> tuple[str, str]:
 
+def do_delete(admin: str, file_id: int) -> tuple[str, str]:
     with db() as c:
         row = get_file(c, file_id)
         if row["status"] != "QUARANTINED":
@@ -106,8 +105,8 @@ def do_delete(admin: str, file_id: int) -> tuple[str, str]:
     audit(admin, "ADMIN_FILE_DELETE", row["path"])
     return "ok", row["path"]
 
-def do_restore(admin: str, file_id: int) -> tuple[str, str]:
 
+def do_restore(admin: str, file_id: int) -> tuple[str, str]:
     with db() as c:
         row = get_file(c, file_id)
         if row["status"] != "QUARANTINED":
@@ -125,8 +124,8 @@ def do_restore(admin: str, file_id: int) -> tuple[str, str]:
     audit(admin, "ADMIN_FILE_RESTORE", row["path"])
     return "ok", row["path"]
 
-def files_filter(status="", q="", ext="", owner="") -> tuple[dict, str, tuple]:
 
+def files_filter(status="", q="", ext="", owner="") -> tuple[dict, str, tuple]:
     q = q.strip()[:200]
     owner = owner.strip()[:64]
     ext = re.sub(r"[^a-z0-9]", "", ext.strip().lower().lstrip("."))[:16]
@@ -151,8 +150,8 @@ def files_filter(status="", q="", ext="", owner="") -> tuple[dict, str, tuple]:
     where = " WHERE " + " AND ".join(conditions) if conditions else ""
     return {"status": status, "q": q, "ext": ext, "owner": owner}, where, tuple(args)
 
-def purge_expired_quarantine(days: int = config.QUARANTINE_RETENTION_DAYS) -> list[str]:
 
+def purge_expired_quarantine(days: int = config.QUARANTINE_RETENTION_DAYS) -> list[str]:
     if days <= 0:
         return []
     cutoff = utc_now(-timedelta(days=days))

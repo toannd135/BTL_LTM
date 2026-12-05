@@ -1,4 +1,3 @@
-
 import math
 import re
 from urllib.parse import urlencode, urlsplit
@@ -17,8 +16,9 @@ from stats import since_iso
 
 templates = Jinja2Templates(directory=str(config.BASE / "templates"))
 
-def fmt_bytes(n) -> str:
 
+
+def fmt_bytes(n) -> str:
     n = float(n or 0)
     for unit in ("B", "KB", "MB", "GB"):
         if n < 1024:
@@ -26,19 +26,20 @@ def fmt_bytes(n) -> str:
         n /= 1024
     return f"{n:.1f} TB"
 
-def iso_utc(ts) -> str:
 
+def iso_utc(ts) -> str:
     ts = str(ts or "")
     if re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d", ts):
         return ts.replace(" ", "T") + "Z"
     return trim_nanos(ts)
 
+
 KEY_VALUE_RE = re.compile(r"(?<!\S)([a-z_]+)=(\S+)")
 KEY_LABELS = {"perms": "Quyền", "bytes": "Dung lượng", "mode": "Chế độ", "user": "Tài khoản", "scope": "Phạm vi",
               "minutes": "Phút", "reason": "Lý do", "added": "Thêm", "changed": "Đổi", "role": "Vai trò"}
 
-def detail_parts(detail: str) -> dict:
 
+def detail_parts(detail: str) -> dict:
     detail = detail or ""
     reason = ""
     if detail.startswith("reason="):
@@ -58,6 +59,7 @@ def detail_parts(detail: str) -> dict:
     text = KEY_VALUE_RE.sub("", detail).strip(" :;,")
     return {"text": text, "pairs": pairs}
 
+
 templates.env.globals.update(
     fmt_bytes=fmt_bytes,
     iso_utc=iso_utc,
@@ -70,8 +72,9 @@ templates.env.filters.update(
     perm_risk=lambda p: "perm-high" if p in config.PERM_HIGH else "perm-low",
 )
 
-def notices(perms: set, health: dict) -> list[tuple[str, str, str]]:
 
+
+def notices(perms: set, health: dict) -> list[tuple[str, str, str]]:
     out = []
     if not health["ftp_up"]:
         out.append(("danger", f"Không kết nối được FTP server ({health['target']})", "/"))
@@ -101,8 +104,9 @@ def notices(perms: set, health: dict) -> list[tuple[str, str, str]]:
         pass
     return out
 
-def render(request: Request, name: str, **ctx):
 
+
+def render(request: Request, name: str, **ctx):
     admin = request.session.get("user")
     ctx.update(csrf=csrf_token(request), admin=admin, perms=set(request.session.get("perms", [])),
                flash=request.session.pop("flash", None))
@@ -113,22 +117,22 @@ def render(request: Request, name: str, **ctx):
             ctx["my_roles"] = sorted(role_names(c, admin))
     return templates.TemplateResponse(request, name, ctx)
 
-def flash(request: Request, msg: str, kind: str = "success") -> None:
 
+def flash(request: Request, msg: str, kind: str = "success") -> None:
     request.session["flash"] = {"msg": msg, "kind": kind}
 
-def back(path: str) -> RedirectResponse:
 
+def back(path: str) -> RedirectResponse:
     return RedirectResponse(path, status_code=303)
 
-def refuse(request: Request, admin: str, event: str, detail: str, reason: str, msg: str, to: str = "/users"):
 
+def refuse(request: Request, admin: str, event: str, detail: str, reason: str, msg: str, to: str = "/users"):
     audit(admin, event, f"{detail} refused reason={reason}", ok=False)
     flash(request, msg, "danger")
     return back(to)
 
-def files_return(request: Request) -> str:
 
+def files_return(request: Request) -> str:
     ref = urlsplit(request.headers.get("referer", ""))
     if ref.netloc and ref.netloc != request.url.netloc:
         return "/files"
@@ -136,14 +140,16 @@ def files_return(request: Request) -> str:
         return ref.path + ("?" + ref.query if ref.query else "")
     return "/files"
 
+
+
 def to_int(value, default: int) -> int:
     try:
         return int(value)
     except (TypeError, ValueError):
         return default
 
-def paginate(request: Request, total: int, page, per_page) -> dict:
 
+def paginate(request: Request, total: int, page, per_page) -> dict:
     per_page = to_int(per_page, config.DEFAULT_PER_PAGE)
     if per_page not in config.PER_PAGE_CHOICES:
         per_page = config.FALLBACK_PER_PAGE
@@ -169,14 +175,14 @@ def paginate(request: Request, total: int, page, per_page) -> dict:
             "prev": url(page - 1) if page > 1 else None, "next": url(page + 1) if page < pages else None,
             "sizes": [(s, url(1, s)) for s in config.PER_PAGE_CHOICES]}
 
-def client_ip(conn) -> str:
 
+def client_ip(conn) -> str:
     ip = conn.client.host if conn.client else "-"
     if config.TRUST_PROXY:
         forwarded = conn.headers.get("cf-connecting-ip") or conn.headers.get("x-forwarded-for", "").split(",")[0].strip()
         ip = forwarded or ip
     return ip
 
-def sql_like(text: str) -> str:
 
+def sql_like(text: str) -> str:
     return re.sub(r"([\\%_])", r"\\\1", text.lower())

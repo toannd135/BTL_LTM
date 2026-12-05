@@ -1,4 +1,3 @@
-
 from fastapi import APIRouter, Form, Request
 
 from auditlog import audit
@@ -10,9 +9,11 @@ from web import back, flash, render
 
 router = APIRouter()
 
+
 @router.get("/login")
 def login_form(request: Request):
     return render(request, "login.html")
+
 
 @router.post("/login")
 def login(request: Request, username: str = Form(...), password: str = Form(...), csrf: str = Form(...)):
@@ -37,9 +38,9 @@ def login(request: Request, username: str = Form(...), password: str = Form(...)
 
     reason = ": no web permission" if user and password_ok else ""
     audit(username, "ADMIN_LOGIN", "web admin login failed" + reason, ok=False)
-
     flash(request, "Sai tài khoản hoặc mật khẩu, hoặc tài khoản không có quyền quản trị", "danger")
     return back("/login")
+
 
 @router.post("/logout")
 def logout(request: Request, csrf: str = Form(...)):

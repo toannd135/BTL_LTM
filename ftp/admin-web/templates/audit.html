@@ -73,7 +73,6 @@
     var rg = document.getElementById('rangeInput').value;
     if (rg !== 'month') document.getElementById('monthInput').value = '';
     if (rg !== 'year') document.getElementById('yearInput').value = '';
-
     f.querySelectorAll('input[name], select[name]').forEach(function (el) { el.disabled = !el.value; });
   });
   ['monthInput', 'yearInput'].forEach(function (id) { document.getElementById(id).addEventListener('change', function () { if (this.value) f.requestSubmit(); }); });

@@ -1,4 +1,3 @@
-
 import asyncio
 import json
 from urllib.parse import urlsplit
@@ -19,6 +18,7 @@ POLL_SECONDS = 1.0
 RECHECK_PERMS_EVERY = 10
 POLICY_VIOLATION = 1008
 
+
 class SessionHub:
 
     def __init__(self):
@@ -31,7 +31,6 @@ class SessionHub:
         snapshot = await asyncio.to_thread(live_sessions)
         await self._send(ws, snapshot, perms)
         if self.task is None or self.task.done():
-
             self.last_snapshot = snapshot
             self.task = asyncio.create_task(self._run())
 
@@ -42,7 +41,6 @@ class SessionHub:
         await ws.send_json({"type": "sessions", "sessions": snapshot, "can_kill": KILL_PERM in perms})
 
     async def _run(self) -> None:
-
         rounds = 0
         while self.viewers:
             rounds += 1
@@ -70,17 +68,20 @@ class SessionHub:
             await asyncio.sleep(POLL_SECONDS)
         self.last_snapshot = None
 
+
 hub = SessionHub()
+
 
 @router.get("/sessions")
 def sessions_page(request: Request, admin: str = Depends(require(*VIEW_PERMS))):
     can_kill = KILL_PERM in set(request.session["perms"])
     return render(request, "sessions.html", sessions=live_sessions(), can_kill=can_kill)
 
-def _same_origin(ws: WebSocket) -> bool:
 
+def _same_origin(ws: WebSocket) -> bool:
     origin = ws.headers.get("origin")
     return origin is None or urlsplit(origin).netloc == ws.headers.get("host")
+
 
 async def _handle_kill(ws: WebSocket, admin: str, msg: dict) -> None:
     perms = await asyncio.to_thread(web_perms, admin)
@@ -97,9 +98,9 @@ async def _handle_kill(ws: WebSocket, admin: str, msg: dict) -> None:
     await ws.send_json({"type": "result", "ok": True,
                         "msg": f"Đã yêu cầu ngắt phiên {session_id} của {who}; FTP server sẽ ngắt trong vài giây"})
 
+
 @router.websocket("/ws/sessions")
 async def sessions_socket(ws: WebSocket):
-
     admin = ws.session.get("user")
     perms = await asyncio.to_thread(web_perms, admin) if admin else set()
     if not _same_origin(ws) or not perms & VIEW_PERMS:

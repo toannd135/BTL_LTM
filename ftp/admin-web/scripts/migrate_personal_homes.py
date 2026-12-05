@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-
 from __future__ import annotations
 
 import argparse
@@ -19,6 +18,7 @@ from rbac import user_roles
 HOMES = "/home"
 SAFE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
+
 @dataclass
 class Item:
     src: str
@@ -26,11 +26,12 @@ class Item:
     owner: str
     conflict: str | None = None
 
+
 def _like(s: str) -> str:
     return s.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
-def eligible_owners(c) -> set[str]:
 
+def eligible_owners(c) -> set[str]:
     out = set()
     for u in c.execute("SELECT username, home, read_only FROM users").fetchall():
         name = u["username"]
@@ -45,6 +46,7 @@ def eligible_owners(c) -> set[str]:
             out.add(name)
     return out
 
+
 def _has_rows(c, path: str) -> bool:
     like = _like(path) + "/%"
     for table in ("file_owner", "files", "file_acl"):
@@ -52,8 +54,8 @@ def _has_rows(c, path: str) -> bool:
             return True
     return False
 
-def plan(c) -> tuple[list[Item], list[tuple[str, str]]]:
 
+def plan(c) -> tuple[list[Item], list[tuple[str, str]]]:
     eligible = eligible_owners(c)
     items, kept = [], []
     for r in c.execute("SELECT path, owner FROM file_owner ORDER BY path").fetchall():
@@ -71,6 +73,7 @@ def plan(c) -> tuple[list[Item], list[tuple[str, str]]]:
         items.append(item)
     return items, kept
 
+
 def _s3_keys(store, rel: str) -> list[str]:
     base = store._key(rel)
     keys = []
@@ -80,6 +83,7 @@ def _s3_keys(store, rel: str) -> list[str]:
                 keys.append(o["Key"])
     return keys
 
+
 def store_count(store, rel: str) -> int:
     if store.kind == "s3":
         return len(_s3_keys(store, rel))
@@ -88,8 +92,8 @@ def store_count(store, rel: str) -> int:
         return 0
     return 1 + (sum(1 for _ in p.rglob("*")) if p.is_dir() else 0)
 
-def store_copy(store, src_rel: str, dst_rel: str, owner: str) -> list[str]:
 
+def store_copy(store, src_rel: str, dst_rel: str, owner: str) -> list[str]:
     if store.kind == "s3":
         for marker in (f"{HOMES.strip('/')}/", f"{HOMES.strip('/')}/{owner}/"):
             store.s3.put_object(Bucket=store.bucket, Key=store.prefix + marker, Body=b"")
@@ -98,7 +102,6 @@ def store_copy(store, src_rel: str, dst_rel: str, owner: str) -> list[str]:
         for k in keys:
             dkey = dbase + k[len(base):]
             if k.endswith("/"):
-
                 store.s3.put_object(Bucket=store.bucket, Key=dkey, Body=b"")
             else:
                 store.s3.copy_object(Bucket=store.bucket, Key=dkey,
@@ -114,6 +117,7 @@ def store_copy(store, src_rel: str, dst_rel: str, owner: str) -> list[str]:
         shutil.copy2(src, dst)
     return [str(src)]
 
+
 def store_delete(store, sources: list[str]) -> None:
     if store.kind == "s3":
         for k in sources:
@@ -126,22 +130,23 @@ def store_delete(store, sources: list[str]) -> None:
         else:
             p.unlink(missing_ok=True)
 
+
 def db_move(c, src: str, dst: str, owner: str) -> None:
     like = _like(src) + "/%"
     for table in ("files", "file_owner", "file_acl"):
         c.execute(f"UPDATE {table} SET path = ? || substr(path, ?) WHERE path = ? OR path LIKE ? ESCAPE '\\'",
                   (dst, len(src) + 1, src, like))
-
     c.execute("INSERT INTO file_owner(path, owner) VALUES (?, ?) ON CONFLICT DO NOTHING", (f"{HOMES}/{owner}", owner))
 
-def migrate_item(item: Item, store, connect=None) -> int:
 
+def migrate_item(item: Item, store, connect=None) -> int:
     connect = connect or database.db
     sources = store_copy(store, item.src, item.dst, item.owner)
     with connect() as c:
         db_move(c, item.src, item.dst, item.owner)
     store_delete(store, sources)
     return len(sources)
+
 
 def run(apply: bool, store=None, connect=None, out=print) -> int:
     store = store or config.STORE
@@ -175,13 +180,15 @@ def run(apply: bool, store=None, connect=None, out=print) -> int:
         out("Dry run only. Re-run with --apply to execute.")
     return 1 if failures else 0
 
+
 def cli(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap = argparse.ArgumentParser(description='Chuyen tep cua nhan vien dang nam o goc "/" vao thu muc ca nhan /home/<chu so huu>/.')
     g = ap.add_mutually_exclusive_group()
     g.add_argument("--dry-run", action="store_true", default=True, help="chi in ke hoach (mac dinh)")
     g.add_argument("--apply", action="store_true", help="thuc hien chuyen")
     args = ap.parse_args(argv)
     return run(apply=args.apply)
+
 
 if __name__ == "__main__":
     sys.exit(cli())

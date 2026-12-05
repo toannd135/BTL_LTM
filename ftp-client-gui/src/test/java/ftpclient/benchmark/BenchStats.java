@@ -8,7 +8,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
-/** Tiện ích cho benchmark: thống kê phân vị, in bảng ra console và ghi CSV vào target/benchmark-results/. */
 final class BenchStats {
 
     static final Path RESULTS_DIR = Path.of("target", "benchmark-results");
@@ -16,7 +15,6 @@ final class BenchStats {
     private BenchStats() {
     }
 
-    /** Thống kê một dãy số đo (ms). */
     record Summary(int count, double min, double p50, double p95, double max, double mean) {
         static Summary of(List<Double> samples) {
             if (samples.isEmpty()) {
@@ -31,7 +29,6 @@ final class BenchStats {
             return new Summary(s.size(), s.get(0), pct(s, 50), pct(s, 95), s.get(s.size() - 1), sum / s.size());
         }
 
-        /** Phân vị theo phương pháp nearest-rank. */
         private static double pct(List<Double> sorted, int p) {
             int rank = (int) Math.ceil(p / 100.0 * sorted.size());
             return sorted.get(Math.max(0, rank - 1));
@@ -47,7 +44,6 @@ final class BenchStats {
         return String.format(Locale.ROOT, "%.1f", v);
     }
 
-    /** In bảng căn cột: hàng đầu là tiêu đề. */
     static void printTable(String title, List<String[]> rows) {
         int cols = rows.get(0).length;
         int[] w = new int[cols];
@@ -74,7 +70,6 @@ final class BenchStats {
         System.out.print(sb);
     }
 
-    /** Ghi các hàng ra CSV (hàng đầu là tiêu đề); trả về đường dẫn tệp. */
     static Path writeCsv(String fileName, List<String[]> rows) throws IOException {
         Files.createDirectories(RESULTS_DIR);
         StringBuilder sb = new StringBuilder();

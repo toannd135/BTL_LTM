@@ -19,14 +19,6 @@ import javax.net.ssl.SSLSocketFactory;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.X509TrustManager;
 
-/**
- * Phía client của FTPS explicit. Máy chủ thường dùng chứng chỉ tự ký nên không thể dựa vào CA:
- * dùng "tin ở lần đầu" (TOFU) — lưu dấu vân tay SHA-256 của chứng chỉ theo host:port vào
- * {@code ~/.ftpclient/known_hosts}; lần sau chứng chỉ đổi thì từ chối (chống kẻ đứng giữa).
- *
- * <p>Một đối tượng dùng cho cả kênh điều khiển (sau AUTH TLS) và mọi kênh dữ liệu (PROT P) của cùng
- * phiên; chỉ được dùng trên luồng nền của {@link FtpSession}.
- */
 final class TlsClient {
 
     private static final String[] PROTOCOLS = {"TLSv1.3", "TLSv1.2"};
@@ -47,17 +39,14 @@ final class TlsClient {
         this.factory = ctx.getSocketFactory();
     }
 
-    /** Dấu vân tay chứng chỉ của lần bắt tay gần nhất (để ghi log), hoặc null. */
     String fingerprint() {
         return trust.lastFingerprint;
     }
 
-    /** True nếu lần bắt tay gần nhất là lần đầu thấy máy chủ này. */
     boolean firstUse() {
         return trust.firstUse;
     }
 
-    /** Bọc socket đã kết nối thành TLS (client mode) và bắt tay ngay; socket gốc bị đóng theo socket TLS. */
     SSLSocket wrap(Socket plain, String host, int port) throws IOException {
         SSLSocket ssl = (SSLSocket) factory.createSocket(plain, host, port, true);
         ssl.setEnabledProtocols(PROTOCOLS);
@@ -65,9 +54,7 @@ final class TlsClient {
         return ssl;
     }
 
-    /** Tin chứng chỉ theo dấu vân tay đã ghim cho {@code host:port}, không kiểm tra CA. */
     private static final class PinTrustManager implements X509TrustManager {
-        /** Khóa trong tệp known_hosts: "host:port". */
         private final String key;
         private final Path store;
         private volatile String lastFingerprint;
@@ -107,7 +94,6 @@ final class TlsClient {
                 try (InputStream in = Files.newInputStream(store)) {
                     p.load(in);
                 } catch (IOException ignored) {
-                    // không đọc được thì coi như chưa biết máy chủ nào
                 }
             }
             return p;
@@ -120,7 +106,6 @@ final class TlsClient {
                     p.store(out, "FTP client - dau van tay chung chi da tin (SHA-256)");
                 }
             } catch (IOException ignored) {
-                // không lưu được thì lần sau lại hỏi như lần đầu
             }
         }
 

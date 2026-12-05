@@ -1,9 +1,4 @@
 #!/usr/bin/env python3
-"""Sinh docs/architecture/azure-architecture.drawio (4 trang) tu mo ta trong tep nay.
-
-Chay:  python3 docs/architecture/gen_azure_drawio.py
-Thong so chi tiet (SKU, CIDR, cong) nam o azure-specs.md, khong ve len hinh.
-"""
 import base64
 import html
 import pathlib
@@ -13,13 +8,12 @@ HERE = pathlib.Path(__file__).resolve().parent
 OUT = HERE / "azure-architecture.drawio"
 AZ = "img/lib/azure2/"
 
-# ---- Quy uoc net noi (dung chung cho ca 4 trang, khop voi legend) ----
 BASE = "html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;"
 STYLE = {
-    "ext": BASE + "strokeColor=#0078D4;strokeWidth=2;",            # traffic tu Internet (data plane)
-    "int": BASE + "strokeColor=#D79B00;strokeWidth=2;",            # traffic noi bo giua dich vu
-    "mgmt": BASE + "strokeColor=#666666;dashed=1;",                # quan tri / trien khai (control plane)
-    "bak": BASE + "strokeColor=#B85450;dashed=1;strokeWidth=2;",   # sao luu
+    "ext": BASE + "strokeColor=#0078D4;strokeWidth=2;",
+    "int": BASE + "strokeColor=#D79B00;strokeWidth=2;",
+    "mgmt": BASE + "strokeColor=#666666;dashed=1;",
+    "bak": BASE + "strokeColor=#B85450;dashed=1;strokeWidth=2;",
     "assoc": "html=1;endArrow=none;dashed=1;dashPattern=1 3;strokeColor=#999999;",
 }
 ORTHO = "edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;"
@@ -101,12 +95,9 @@ class Page:
         self.text(f"<b>{value}</b><br><font color='#666666'>{sub}</font>", 40, 10, 900, 40, "fontSize=14;")
 
 
-B = lambda s: f"<b>{s}</b>"  # noqa: E731
+B = lambda s: f"<b>{s}</b>"
 
 
-# =====================================================================
-# Trang 1 - Kien truc tong quan & mang
-# =====================================================================
 def page_network():
     p = Page("p1", "1. Tổng quan & mạng", 1640, 1000)
     p.title("1. Kiến trúc tổng quan & mạng", "Tài nguyên Azure và ranh giới mạng. Thông số chi tiết: azure-specs.md, bảng 1–3.")
@@ -138,30 +129,24 @@ def page_network():
     p.zone("rg-ftpsrv-backup", 1280, 520, 290, 190, "#FDF2F2", "#B85450")
     p.icon("Disk snapshots<br>(chi tiết ở trang 4)", 1401, 570, 48, 48, AZ + "compute/Disks_Snapshots.svg")
 
-    # data plane
     p.edge(users, pipA, "ext", "FTP 2121 + PASV")
     p.edge(pipA, nicA, "ext")
     p.edge(nicA, vmA, "ext")
     p.edge(vmA, pg, "int", "5432 TLS", extra="exitX=1;exitY=0.5;entryX=0;entryY=0.5;")
     p.edge(vmA, vmB, "int", "IP riêng<br>8333 · 3310", [(710, 248), (710, 608)],
            "exitX=1;exitY=0.8;entryX=1;entryY=0.8;")
-    # control plane
     p.edge(admin, pipA, "mgmt", "HTTP 8080 · SSH 22", [(150, 576), (150, 300), (254, 300)],
            "exitX=1;exitY=0.25;entryX=0.5;entryY=1;")
     p.edge(vmA, nicB, "mgmt", "SSH qua VM-A<br>(ProxyCommand)", [(520, 250), (520, 530), (444, 530)],
            "exitX=0;exitY=0.85;entryX=0.5;entryY=0;")
     p.edge(nicB, vmB, "mgmt")
     p.edge(nicB, pipB, "mgmt", "ra Internet<br>(apt, pull, freshclam)", extra="exitX=0;exitY=0.5;entryX=1;entryY=0.5;")
-    # lien ket
     for a, b in ((nsgA, nicA), (nsgB, nicB), (vmA, diskA), (vmB, diskB)):
         p.edge(a, b, "assoc")
     p.legend(1330, 870, ["ext", "int", "mgmt", "assoc"])
     return p
 
 
-# =====================================================================
-# Trang 2 - Luong du lieu & ung dung
-# =====================================================================
 def page_dataflow():
     p = Page("p2", "2. Luồng dữ liệu", 1520, 800)
     p.title("2. Luồng dữ liệu & ứng dụng", "Giao tiếp giữa các dịch vụ, không thể hiện hạ tầng mạng.")
@@ -208,9 +193,6 @@ def page_dataflow():
     return p
 
 
-# =====================================================================
-# Trang 3 - CI/CD & IaC
-# =====================================================================
 def page_cicd():
     p = Page("p3", "3. CI/CD & IaC", 1240, 820)
     p.title("3. Quy trình triển khai & tự động hoá", "Control plane: build image, cấp phát hạ tầng, cấu hình máy chủ.")
@@ -252,9 +234,6 @@ def page_cicd():
     return p
 
 
-# =====================================================================
-# Trang 4 - Sao luu & bao mat
-# =====================================================================
 FW_ROWS = [
     ("nsg-ftpsrv", "ssh_allowed_cidr", "22/TCP", "Allow", "SSH quản trị VM-A"),
     ("nsg-ftpsrv", "ftp_allowed_cidr", "2121/TCP", "Allow", "FTP control"),
