@@ -1,6 +1,6 @@
 <mxfile host="Electron" pages="4">
   <diagram id="p1" name="1. Tổng quan &amp; mạng">
-    <mxGraphModel dx="1654" dy="1028" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1640" pageHeight="1000" math="0" shadow="0">
+    <mxGraphModel grid="1" page="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1640" pageHeight="1000" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -20,7 +20,7 @@
           <mxGeometry height="720" width="1060" x="190" y="110" as="geometry" />
         </mxCell>
         <mxCell id="c6" parent="1" style="image;aspect=fixed;html=1;fontSize=10;image=img/lib/azure2/networking/Public_IP_Addresses.svg;verticalLabelPosition=top;verticalAlign=bottom;" value="pip-ftpsrv" vertex="1">
-          <mxGeometry height="48" width="48" x="230" y="208" as="geometry" />
+          <mxGeometry height="48" width="48" x="231" y="208" as="geometry" />
         </mxCell>
         <mxCell id="c7" parent="1" style="image;aspect=fixed;html=1;fontSize=10;image=img/lib/azure2/networking/Public_IP_Addresses.svg;" value="pip-ftpsrv-storage&lt;br&gt;(chỉ đi ra)" vertex="1">
           <mxGeometry height="48" width="48" x="230" y="568" as="geometry" />
@@ -163,44 +163,44 @@
     </mxGraphModel>
   </diagram>
   <diagram id="p2" name="2. Luồng dữ liệu">
-    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1520" pageHeight="800" math="0" shadow="0">
+    <mxGraphModel dx="1595" dy="877" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1520" pageHeight="800" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="c1" value="&lt;b&gt;2. Luồng dữ liệu &amp; ứng dụng&lt;/b&gt;&lt;br&gt;&lt;font color=&#39;#666666&#39;&gt;Giao tiếp giữa các dịch vụ, không thể hiện hạ tầng mạng.&lt;/font&gt;" style="text;html=1;whiteSpace=wrap;fontSize=11;align=left;verticalAlign=top;fontSize=14;" vertex="1" parent="1">
-          <mxGeometry x="40" y="10" width="900" height="40" as="geometry" />
+        <mxCell id="c1" parent="1" style="text;html=1;whiteSpace=wrap;fontSize=11;align=left;verticalAlign=top;fontSize=14;" value="&lt;b&gt;2. Luồng dữ liệu &amp; ứng dụng&lt;/b&gt;&lt;br&gt;&lt;font color=&#39;#666666&#39;&gt;Giao tiếp giữa các dịch vụ, không thể hiện hạ tầng mạng.&lt;/font&gt;" vertex="1">
+          <mxGeometry height="40" width="900" x="40" y="10" as="geometry" />
         </mxCell>
-        <mxCell id="c2" value="FTP client&lt;br&gt;(GUI / CLI)" style="image;aspect=fixed;html=1;fontSize=10;image=img/lib/azure2/identity/Users.svg;" vertex="1" parent="1">
-          <mxGeometry x="40" y="170" width="64" height="64" as="geometry" />
+        <mxCell id="c2" parent="1" style="image;aspect=fixed;html=1;fontSize=10;image=img/lib/azure2/identity/Users.svg;" value="FTP client&lt;br&gt;(GUI / CLI)" vertex="1">
+          <mxGeometry height="64" width="64" x="40" y="170" as="geometry" />
         </mxCell>
-        <mxCell id="c3" value="Quản trị viên&lt;br&gt;(trình duyệt)" style="image;aspect=fixed;html=1;fontSize=10;image=img/lib/azure2/identity/User_Settings.svg;" vertex="1" parent="1">
-          <mxGeometry x="40" y="510" width="64" height="64" as="geometry" />
+        <mxCell id="c3" parent="1" style="image;aspect=fixed;html=1;fontSize=10;image=img/lib/azure2/identity/User_Settings.svg;" value="Quản trị viên&lt;br&gt;(trình duyệt)" vertex="1">
+          <mxGeometry height="64" width="64" x="40" y="510" as="geometry" />
         </mxCell>
-        <mxCell id="c4" value="&lt;b&gt;ftpserver&lt;/b&gt; (Java 21)&lt;br&gt;FTP/FTPS :2121 · PASV&lt;br&gt;&lt;i&gt;VM-A&lt;/i&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFF2CC;strokeColor=#D6B656;" vertex="1" parent="1">
-          <mxGeometry x="260" y="157" width="240" height="90" as="geometry" />
+        <mxCell id="c4" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFF2CC;strokeColor=#D6B656;" value="&lt;b&gt;ftpserver&lt;/b&gt; (Java 21)&lt;br&gt;FTP/FTPS :2121 · PASV&lt;br&gt;&lt;i&gt;VM-A&lt;/i&gt;" vertex="1">
+          <mxGeometry height="90" width="240" x="260" y="157" as="geometry" />
         </mxCell>
-        <mxCell id="c5" value="&lt;b&gt;ftpadmin&lt;/b&gt; (FastAPI)&lt;br&gt;:8080&lt;br&gt;&lt;i&gt;VM-A&lt;/i&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFF2CC;strokeColor=#D6B656;" vertex="1" parent="1">
-          <mxGeometry x="260" y="497" width="240" height="90" as="geometry" />
+        <mxCell id="c5" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFF2CC;strokeColor=#D6B656;" value="&lt;b&gt;ftpadmin&lt;/b&gt; (FastAPI)&lt;br&gt;:8080&lt;br&gt;&lt;i&gt;VM-A&lt;/i&gt;" vertex="1">
+          <mxGeometry height="90" width="240" x="260" y="497" as="geometry" />
         </mxCell>
-        <mxCell id="c6" value="&lt;b&gt;PostgreSQL&lt;/b&gt; :5432&lt;br&gt;users, roles, ACL,&lt;br&gt;metadata tệp, audit" style="image;aspect=fixed;html=1;fontSize=10;image=img/lib/azure2/databases/Azure_Database_PostgreSQL_Server.svg;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;" vertex="1" parent="1">
-          <mxGeometry x="356" y="330" width="48" height="64" as="geometry" />
+        <mxCell id="c6" parent="1" style="image;aspect=fixed;html=1;fontSize=10;image=img/lib/azure2/databases/Azure_Database_PostgreSQL_Server.svg;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;" value="&lt;b&gt;PostgreSQL&lt;/b&gt; :5432&lt;br&gt;users, roles, ACL,&lt;br&gt;metadata tệp, audit" vertex="1">
+          <mxGeometry height="64" width="48" x="356" y="330" as="geometry" />
         </mxCell>
-        <mxCell id="c7" value="&lt;b&gt;clamd&lt;/b&gt; (ClamAV) :3310&lt;br&gt;&lt;i&gt;VM-B&lt;/i&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFF2CC;strokeColor=#D6B656;" vertex="1" parent="1">
-          <mxGeometry x="720" y="90" width="240" height="70" as="geometry" />
+        <mxCell id="c7" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFF2CC;strokeColor=#D6B656;" value="&lt;b&gt;clamd&lt;/b&gt; (ClamAV) :3310&lt;br&gt;&lt;i&gt;VM-B&lt;/i&gt;" vertex="1">
+          <mxGeometry height="70" width="240" x="720" y="90" as="geometry" />
         </mxCell>
-        <mxCell id="c8" value="SeaweedFS · S3 :8333 · VM-B" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;fontStyle=1;fontSize=11;fillColor=#FFFFFF;strokeColor=#D6B656;fontStyle=0;" vertex="1" parent="1">
-          <mxGeometry x="720" y="230" width="240" height="230" as="geometry" />
+        <mxCell id="c8" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;fontStyle=1;fontSize=11;fillColor=#FFFFFF;strokeColor=#D6B656;fontStyle=0;" value="SeaweedFS · S3 :8333 · VM-B" vertex="1">
+          <mxGeometry height="230" width="240" x="720" y="230" as="geometry" />
         </mxCell>
-        <mxCell id="c9" value="bucket &lt;b&gt;ftp-files&lt;/b&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFF2CC;strokeColor=#D6B656;" vertex="1" parent="1">
-          <mxGeometry x="740" y="280" width="200" height="60" as="geometry" />
+        <mxCell id="c9" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FFF2CC;strokeColor=#D6B656;" value="bucket &lt;b&gt;ftp-files&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="200" x="740" y="280" as="geometry" />
         </mxCell>
-        <mxCell id="c10" value="bucket &lt;b&gt;ftp-files-quarantine&lt;/b&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#F8CECC;strokeColor=#B85450;" vertex="1" parent="1">
-          <mxGeometry x="740" y="370" width="200" height="60" as="geometry" />
+        <mxCell id="c10" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#F8CECC;strokeColor=#B85450;" value="bucket &lt;b&gt;ftp-files-quarantine&lt;/b&gt;" vertex="1">
+          <mxGeometry height="60" width="200" x="740" y="370" as="geometry" />
         </mxCell>
-        <mxCell id="c11" value="① STOR / RETR" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#0078D4;strokeWidth=2;" edge="1" parent="1" source="c2" target="c4">
+        <mxCell id="c11" edge="1" parent="1" source="c2" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#0078D4;strokeWidth=2;" target="c4" value="① STOR / RETR">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c12" value="② INSTREAM (bản tạm)" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#D79B00;strokeWidth=2;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=1;exitY=0.25;entryX=0;entryY=0.5;" edge="1" parent="1" source="c4" target="c7">
+        <mxCell id="c12" edge="1" parent="1" source="c4" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#D79B00;strokeWidth=2;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=1;exitY=0.25;entryX=0;entryY=0.5;" target="c7" value="② INSTREAM (bản tạm)">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="610" y="180" />
@@ -208,7 +208,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="c13" value="③ sạch → commit (S3 PUT)" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#D79B00;strokeWidth=2;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=1;exitY=0.75;entryX=0;entryY=0.5;" edge="1" parent="1" source="c4" target="c9">
+        <mxCell id="c13" edge="1" parent="1" source="c4" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#D79B00;strokeWidth=2;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=1;exitY=0.75;entryX=0;entryY=0.5;" target="c9" value="③ sạch → commit (S3 PUT)">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="640" y="225" />
@@ -216,16 +216,16 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="c14" value="④ metadata + audit" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#D79B00;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1" source="c4" target="c6">
+        <mxCell id="c14" edge="1" parent="1" source="c4" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#D79B00;strokeWidth=2;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" target="c6" value="④ metadata + audit">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c15" value="HTTP 8080" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#0078D4;strokeWidth=2;" edge="1" parent="1" source="c3" target="c5">
+        <mxCell id="c15" edge="1" parent="1" source="c3" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#0078D4;strokeWidth=2;" target="c5" value="HTTP 8080">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c16" value="đọc/ghi" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#D79B00;strokeWidth=2;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" edge="1" parent="1" source="c5" target="c6">
+        <mxCell id="c16" edge="1" parent="1" source="c5" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#D79B00;strokeWidth=2;exitX=0.5;exitY=0;entryX=0.5;entryY=1;" target="c6" value="đọc/ghi">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c17" value="cách ly / khôi phục" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#D79B00;strokeWidth=2;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" edge="1" parent="1" source="c5" target="c10">
+        <mxCell id="c17" edge="1" parent="1" source="c5" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#D79B00;strokeWidth=2;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=1;exitY=0.3;entryX=0;entryY=0.5;" target="c10" value="cách ly / khôi phục">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="660" y="524" />
@@ -233,7 +233,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="c18" value="quét lại (định kỳ / thủ công)" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#D79B00;strokeWidth=2;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=1;exitY=0.7;entryX=1;entryY=0.5;" edge="1" parent="1" source="c5" target="c7">
+        <mxCell id="c18" edge="1" parent="1" source="c5" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#D79B00;strokeWidth=2;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=1;exitY=0.7;entryX=1;entryY=0.5;" target="c7" value="quét lại (định kỳ / thủ công)">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="1000" y="560" />
@@ -241,29 +241,29 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="c19" value="&lt;b&gt;Luồng tải lên (STOR)&lt;/b&gt;&lt;br&gt;① Client gửi tệp qua kênh dữ liệu PASV; server ghi bản tạm.&lt;br&gt;② Bản tạm được stream sang clamd để quét.&lt;br&gt;③ Sạch → commit vào bucket ftp-files.&lt;br&gt;④ Ghi metadata, trạng thái quét, audit vào PostgreSQL.&lt;br&gt;&lt;br&gt;&lt;b&gt;Nhánh thay thế&lt;/b&gt;&lt;br&gt;• Nhiễm: huỷ bản tạm, trả 550, audit MALWARE, tệp không bao giờ vào kho.&lt;br&gt;• clamd lỗi: vẫn commit với trạng thái PENDING, bị chặn tải khi bật enforce.&lt;br&gt;• Phát hiện nhiễm khi quét lại: admin chuyển tệp sang ftp-files-quarantine.&lt;br&gt;&lt;br&gt;&lt;b&gt;Tải xuống (RETR)&lt;/b&gt;: đọc từ ftp-files, từ chối tệp INFECTED / QUARANTINED." style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FAFAFA;strokeColor=#CCCCCC;align=left;verticalAlign=top;spacing=10;fontSize=11;" vertex="1" parent="1">
-          <mxGeometry x="1060" y="90" width="420" height="330" as="geometry" />
+        <mxCell id="c19" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FAFAFA;strokeColor=#CCCCCC;align=left;verticalAlign=top;spacing=10;fontSize=11;" value="&lt;b&gt;Luồng tải lên (STOR)&lt;/b&gt;&lt;br&gt;① Client gửi tệp qua kênh dữ liệu PASV; server ghi bản tạm.&lt;br&gt;② Bản tạm được stream sang clamd để quét.&lt;br&gt;③ Sạch → commit vào bucket ftp-files.&lt;br&gt;④ Ghi metadata, trạng thái quét, audit vào PostgreSQL.&lt;br&gt;&lt;br&gt;&lt;b&gt;Nhánh thay thế&lt;/b&gt;&lt;br&gt;• Nhiễm: huỷ bản tạm, trả 550, audit MALWARE, tệp không bao giờ vào kho.&lt;br&gt;• clamd lỗi: vẫn commit với trạng thái PENDING, bị chặn tải khi bật enforce.&lt;br&gt;• Phát hiện nhiễm khi quét lại: admin chuyển tệp sang ftp-files-quarantine.&lt;br&gt;&lt;br&gt;&lt;b&gt;Tải xuống (RETR)&lt;/b&gt;: đọc từ ftp-files, từ chối tệp INFECTED / QUARANTINED." vertex="1">
+          <mxGeometry height="330" width="420" x="1060" y="90" as="geometry" />
         </mxCell>
-        <mxCell id="c20" value="Chú thích" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;fontStyle=1;fontSize=11;fillColor=#FFFFFF;strokeColor=#999999;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="1210" y="640" width="270" height="78" as="geometry" />
+        <mxCell id="c20" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;fontStyle=1;fontSize=11;fillColor=#FFFFFF;strokeColor=#999999;fontSize=10;" value="Chú thích" vertex="1">
+          <mxGeometry height="78" width="270" x="1210" y="640" as="geometry" />
         </mxCell>
-        <mxCell id="c21" value="" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#0078D4;strokeWidth=2;" edge="1" parent="1">
+        <mxCell id="c21" edge="1" parent="1" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#0078D4;strokeWidth=2;" value="">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="1222" y="676" as="sourcePoint" />
             <mxPoint x="1272" y="676" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="c22" value="Traffic từ Internet (data plane)" style="text;html=1;whiteSpace=wrap;fontSize=11;align=left;verticalAlign=top;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
-          <mxGeometry x="1280" y="667" width="195" height="18" as="geometry" />
+        <mxCell id="c22" parent="1" style="text;html=1;whiteSpace=wrap;fontSize=11;align=left;verticalAlign=top;fontSize=10;verticalAlign=middle;" value="Traffic từ Internet (data plane)" vertex="1">
+          <mxGeometry height="18" width="195" x="1280" y="667" as="geometry" />
         </mxCell>
-        <mxCell id="c23" value="" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#D79B00;strokeWidth=2;" edge="1" parent="1">
+        <mxCell id="c23" edge="1" parent="1" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#D79B00;strokeWidth=2;" value="">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="1222" y="698" as="sourcePoint" />
             <mxPoint x="1272" y="698" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="c24" value="Traffic nội bộ giữa dịch vụ" style="text;html=1;whiteSpace=wrap;fontSize=11;align=left;verticalAlign=top;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
-          <mxGeometry x="1280" y="689" width="195" height="18" as="geometry" />
+        <mxCell id="c24" parent="1" style="text;html=1;whiteSpace=wrap;fontSize=11;align=left;verticalAlign=top;fontSize=10;verticalAlign=middle;" value="Traffic nội bộ giữa dịch vụ" vertex="1">
+          <mxGeometry height="18" width="195" x="1280" y="689" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
@@ -400,41 +400,41 @@
     </mxGraphModel>
   </diagram>
   <diagram id="p4" name="4. Sao lưu &amp; bảo mật">
-    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1240" pageHeight="780" math="0" shadow="0">
+    <mxGraphModel dx="1595" dy="877" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1240" pageHeight="780" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="c1" value="&lt;b&gt;4. Sao lưu &amp; bảo mật&lt;/b&gt;&lt;br&gt;&lt;font color=&#39;#666666&#39;&gt;Snapshot tự động bằng managed identity, và ma trận tường lửa.&lt;/font&gt;" style="text;html=1;whiteSpace=wrap;fontSize=11;align=left;verticalAlign=top;fontSize=14;" vertex="1" parent="1">
-          <mxGeometry x="40" y="10" width="900" height="40" as="geometry" />
+        <mxCell id="c1" parent="1" style="text;html=1;whiteSpace=wrap;fontSize=11;align=left;verticalAlign=top;fontSize=14;" value="&lt;b&gt;4. Sao lưu &amp; bảo mật&lt;/b&gt;&lt;br&gt;&lt;font color=&#39;#666666&#39;&gt;Snapshot tự động bằng managed identity, và ma trận tường lửa.&lt;/font&gt;" vertex="1">
+          <mxGeometry height="40" width="900" x="40" y="10" as="geometry" />
         </mxCell>
-        <mxCell id="c2" value="VM-B · vm-ftpsrv-storage" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;fontStyle=1;fontSize=11;fillColor=#D5E8D4;strokeColor=#82B366;" vertex="1" parent="1">
-          <mxGeometry x="40" y="80" width="300" height="250" as="geometry" />
+        <mxCell id="c2" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;fontStyle=1;fontSize=11;fillColor=#D5E8D4;strokeColor=#82B366;" value="VM-B · vm-ftpsrv-storage" vertex="1">
+          <mxGeometry height="250" width="300" x="40" y="80" as="geometry" />
         </mxCell>
-        <mxCell id="c3" value="&lt;b&gt;cron&lt;/b&gt; 15:45 UTC (22:45 VN)&lt;br&gt;disk-snapshot.sh" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#F8CECC;strokeColor=#B85450;" vertex="1" parent="1">
-          <mxGeometry x="60" y="130" width="260" height="60" as="geometry" />
+        <mxCell id="c3" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#F8CECC;strokeColor=#B85450;" value="&lt;b&gt;cron&lt;/b&gt; 15:45 UTC (22:45 VN)&lt;br&gt;disk-snapshot.sh" vertex="1">
+          <mxGeometry height="60" width="260" x="60" y="130" as="geometry" />
         </mxCell>
-        <mxCell id="c4" value="Managed identity&lt;br&gt;(system-assigned)" style="image;aspect=fixed;html=1;fontSize=10;image=img/lib/azure2/identity/Managed_Identities.svg;" vertex="1" parent="1">
-          <mxGeometry x="166" y="225" width="48" height="48" as="geometry" />
+        <mxCell id="c4" parent="1" style="image;aspect=fixed;html=1;fontSize=10;image=img/lib/azure2/identity/Managed_Identities.svg;" value="Managed identity&lt;br&gt;(system-assigned)" vertex="1">
+          <mxGeometry height="48" width="48" x="166" y="225" as="geometry" />
         </mxCell>
-        <mxCell id="c5" value="Microsoft Entra ID" style="image;aspect=fixed;html=1;fontSize=10;image=img/lib/azure2/identity/Azure_Active_Directory.svg;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;" vertex="1" parent="1">
-          <mxGeometry x="450" y="80" width="56" height="56" as="geometry" />
+        <mxCell id="c5" parent="1" style="image;aspect=fixed;html=1;fontSize=10;image=img/lib/azure2/identity/Azure_Active_Directory.svg;labelPosition=right;verticalLabelPosition=middle;align=left;verticalAlign=middle;spacingLeft=6;" value="Microsoft Entra ID" vertex="1">
+          <mxGeometry height="56" width="56" x="450" y="80" as="geometry" />
         </mxCell>
-        <mxCell id="c6" value="&lt;b&gt;Azure Resource Manager API&lt;/b&gt;&lt;br&gt;management.azure.com" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#F2F8FD;strokeColor=#0078D4;" vertex="1" parent="1">
-          <mxGeometry x="400" y="220" width="230" height="80" as="geometry" />
+        <mxCell id="c6" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#F2F8FD;strokeColor=#0078D4;" value="&lt;b&gt;Azure Resource Manager API&lt;/b&gt;&lt;br&gt;management.azure.com" vertex="1">
+          <mxGeometry height="80" width="230" x="400" y="220" as="geometry" />
         </mxCell>
-        <mxCell id="c7" value="rg-ftpsrv" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;fontStyle=1;fontSize=11;fillColor=#F2F8FD;strokeColor=#0078D4;" vertex="1" parent="1">
-          <mxGeometry x="700" y="60" width="300" height="120" as="geometry" />
+        <mxCell id="c7" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;fontStyle=1;fontSize=11;fillColor=#F2F8FD;strokeColor=#0078D4;" value="rg-ftpsrv" vertex="1">
+          <mxGeometry height="120" width="300" x="700" y="60" as="geometry" />
         </mxCell>
-        <mxCell id="c8" value="disk-ftpsrv-storage&lt;br&gt;(dữ liệu SeaweedFS)" style="image;aspect=fixed;html=1;fontSize=10;image=img/lib/azure2/compute/Disks.svg;" vertex="1" parent="1">
-          <mxGeometry x="826" y="90" width="48" height="48" as="geometry" />
+        <mxCell id="c8" parent="1" style="image;aspect=fixed;html=1;fontSize=10;image=img/lib/azure2/compute/Disks.svg;" value="disk-ftpsrv-storage&lt;br&gt;(dữ liệu SeaweedFS)" vertex="1">
+          <mxGeometry height="48" width="48" x="826" y="90" as="geometry" />
         </mxCell>
-        <mxCell id="c9" value="rg-ftpsrv-backup" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;fontStyle=1;fontSize=11;fillColor=#FDF2F2;strokeColor=#B85450;" vertex="1" parent="1">
-          <mxGeometry x="700" y="200" width="300" height="140" as="geometry" />
+        <mxCell id="c9" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;fontStyle=1;fontSize=11;fillColor=#FDF2F2;strokeColor=#B85450;" value="rg-ftpsrv-backup" vertex="1">
+          <mxGeometry height="140" width="300" x="700" y="200" as="geometry" />
         </mxCell>
-        <mxCell id="c10" value="Snapshot incremental&lt;br&gt;giữ 7 bản mới nhất" style="image;aspect=fixed;html=1;fontSize=10;image=img/lib/azure2/compute/Disks_Snapshots.svg;" vertex="1" parent="1">
-          <mxGeometry x="826" y="236" width="48" height="48" as="geometry" />
+        <mxCell id="c10" parent="1" style="image;aspect=fixed;html=1;fontSize=10;image=img/lib/azure2/compute/Disks_Snapshots.svg;" value="Snapshot incremental&lt;br&gt;giữ 7 bản mới nhất" vertex="1">
+          <mxGeometry height="48" width="48" x="826" y="236" as="geometry" />
         </mxCell>
-        <mxCell id="c11" value="① token qua IMDS" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#B85450;dashed=1;strokeWidth=2;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=1;exitY=0.33;entryX=0;entryY=0.5;" edge="1" parent="1" source="c3" target="c5">
+        <mxCell id="c11" edge="1" parent="1" source="c3" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#B85450;dashed=1;strokeWidth=2;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=1;exitY=0.33;entryX=0;entryY=0.5;" target="c5" value="① token qua IMDS">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="380" y="150" />
@@ -442,7 +442,7 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="c12" value="② PUT snapshot" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#B85450;dashed=1;strokeWidth=2;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=1;exitY=0.83;entryX=0;entryY=0.5;" edge="1" parent="1" source="c3" target="c6">
+        <mxCell id="c12" edge="1" parent="1" source="c3" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#B85450;dashed=1;strokeWidth=2;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=1;exitY=0.83;entryX=0;entryY=0.5;" target="c6" value="② PUT snapshot">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="360" y="180" />
@@ -450,39 +450,39 @@
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="c13" value="đọc nguồn" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#B85450;dashed=1;strokeWidth=2;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.87;exitY=0;entryX=0;entryY=0.5;" edge="1" parent="1" source="c6" target="c8">
+        <mxCell id="c13" edge="1" parent="1" source="c6" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#B85450;dashed=1;strokeWidth=2;edgeStyle=orthogonalEdgeStyle;rounded=0;jumpStyle=arc;jumpSize=10;exitX=0.87;exitY=0;entryX=0;entryY=0.5;" target="c8" value="đọc nguồn">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="600" y="114" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="c14" value="③ ghi bản mới, xoá bản cũ" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#B85450;dashed=1;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" edge="1" parent="1" source="c6" target="c10">
+        <mxCell id="c14" edge="1" parent="1" source="c6" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#B85450;dashed=1;strokeWidth=2;exitX=1;exitY=0.5;entryX=0;entryY=0.5;" target="c10" value="③ ghi bản mới, xoá bản cũ">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="c15" value="&lt;b&gt;RBAC cho managed identity của VM-B&lt;/b&gt;&lt;br&gt;• Disk Backup Reader — phạm vi: disk-ftpsrv-storage&lt;br&gt;• Disk Snapshot Contributor — phạm vi: rg-ftpsrv-backup&lt;br&gt;&lt;i&gt;Không có quyền gì khác trên subscription.&lt;/i&gt;" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FAFAFA;strokeColor=#CCCCCC;align=left;verticalAlign=top;spacing=8;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="1020" y="60" width="200" height="170" as="geometry" />
+        <mxCell id="c15" parent="1" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fontSize=11;fillColor=#FAFAFA;strokeColor=#CCCCCC;align=left;verticalAlign=top;spacing=8;fontSize=10;" value="&lt;b&gt;RBAC cho managed identity của VM-B&lt;/b&gt;&lt;br&gt;• Disk Backup Reader — phạm vi: disk-ftpsrv-storage&lt;br&gt;• Disk Snapshot Contributor — phạm vi: rg-ftpsrv-backup&lt;br&gt;&lt;i&gt;Không có quyền gì khác trên subscription.&lt;/i&gt;" vertex="1">
+          <mxGeometry height="170" width="200" x="1020" y="60" as="geometry" />
         </mxCell>
-        <mxCell id="c16" value="&lt;b&gt;Ma trận tường lửa (inbound)&lt;/b&gt;" style="text;html=1;whiteSpace=wrap;fontSize=11;align=left;verticalAlign=top;fontSize=13;" vertex="1" parent="1">
-          <mxGeometry x="40" y="380" width="600" height="24" as="geometry" />
+        <mxCell id="c16" parent="1" style="text;html=1;whiteSpace=wrap;fontSize=11;align=left;verticalAlign=top;fontSize=13;" value="&lt;b&gt;Ma trận tường lửa (inbound)&lt;/b&gt;" vertex="1">
+          <mxGeometry height="24" width="600" x="40" y="380" as="geometry" />
         </mxCell>
-        <mxCell id="c17" value="&lt;table style=&#39;border-collapse:collapse;font-size:11px;width:100%&#39;&gt;&lt;tr&gt;&lt;th style=&#39;background:#0078D4;color:#fff;padding:4px 8px;text-align:left&#39;&gt;Lớp lọc&lt;/th&gt;&lt;th style=&#39;background:#0078D4;color:#fff;padding:4px 8px;text-align:left&#39;&gt;Nguồn&lt;/th&gt;&lt;th style=&#39;background:#0078D4;color:#fff;padding:4px 8px;text-align:left&#39;&gt;Cổng&lt;/th&gt;&lt;th style=&#39;background:#0078D4;color:#fff;padding:4px 8px;text-align:left&#39;&gt;Hành động&lt;/th&gt;&lt;th style=&#39;background:#0078D4;color:#fff;padding:4px 8px;text-align:left&#39;&gt;Mục đích&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;nsg-ftpsrv&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;ssh_allowed_cidr&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;22/TCP&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;Allow&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;SSH quản trị VM-A&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;nsg-ftpsrv&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;ftp_allowed_cidr&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;2121/TCP&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;Allow&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;FTP control&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;nsg-ftpsrv&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;ftp_allowed_cidr&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;50000-50100/TCP&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;Allow&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;FTP passive data&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;nsg-ftpsrv&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;admin_web_allowed_cidr (tuỳ chọn)&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;8080/TCP&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;Allow&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;Trang quản trị&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;nsg-ftpsrv-storage&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;10.20.1.10 (VM-A)&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;22, 8333, 3310/TCP&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;Allow&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;SSH (ProxyCommand), S3, clamd&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;nsg-ftpsrv-storage&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;VirtualNetwork&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;*&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;Deny&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;Chặn mọi máy khác trong VNet&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;nsg-ftpsrv-storage&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;Internet&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;*&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;Deny (mặc định)&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;VM-B không nhận kết nối từ ngoài&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;PostgreSQL firewall&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;IP public VM-A (vm-app), db_allowed_cidr_extra&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;5432/TCP&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;Allow&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;JDBC, bắt buộc TLS&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;overflow=fill;fillColor=#FFFFFF;strokeColor=#CCCCCC;" vertex="1" parent="1">
-          <mxGeometry x="40" y="410" width="1180" height="205" as="geometry" />
+        <mxCell id="c17" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=top;overflow=fill;fillColor=#FFFFFF;strokeColor=#CCCCCC;" value="&lt;table style=&#39;border-collapse:collapse;font-size:11px;width:100%&#39;&gt;&lt;tr&gt;&lt;th style=&#39;background:#0078D4;color:#fff;padding:4px 8px;text-align:left&#39;&gt;Lớp lọc&lt;/th&gt;&lt;th style=&#39;background:#0078D4;color:#fff;padding:4px 8px;text-align:left&#39;&gt;Nguồn&lt;/th&gt;&lt;th style=&#39;background:#0078D4;color:#fff;padding:4px 8px;text-align:left&#39;&gt;Cổng&lt;/th&gt;&lt;th style=&#39;background:#0078D4;color:#fff;padding:4px 8px;text-align:left&#39;&gt;Hành động&lt;/th&gt;&lt;th style=&#39;background:#0078D4;color:#fff;padding:4px 8px;text-align:left&#39;&gt;Mục đích&lt;/th&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;nsg-ftpsrv&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;ssh_allowed_cidr&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;22/TCP&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;Allow&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;SSH quản trị VM-A&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;nsg-ftpsrv&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;ftp_allowed_cidr&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;2121/TCP&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;Allow&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;FTP control&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;nsg-ftpsrv&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;ftp_allowed_cidr&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;50000-50100/TCP&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;Allow&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;FTP passive data&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;nsg-ftpsrv&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;admin_web_allowed_cidr (tuỳ chọn)&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;8080/TCP&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;Allow&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;Trang quản trị&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;nsg-ftpsrv-storage&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;10.20.1.10 (VM-A)&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;22, 8333, 3310/TCP&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;Allow&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;SSH (ProxyCommand), S3, clamd&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;nsg-ftpsrv-storage&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;VirtualNetwork&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;*&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;Deny&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;Chặn mọi máy khác trong VNet&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;nsg-ftpsrv-storage&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;Internet&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;*&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;Deny (mặc định)&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;VM-B không nhận kết nối từ ngoài&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;PostgreSQL firewall&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;IP public VM-A (vm-app), db_allowed_cidr_extra&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;5432/TCP&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;Allow&lt;/td&gt;&lt;td style=&#39;border-bottom:1px solid #ddd;padding:3px 8px&#39;&gt;JDBC, bắt buộc TLS&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" vertex="1">
+          <mxGeometry height="205" width="1180" x="40" y="410" as="geometry" />
         </mxCell>
-        <mxCell id="c18" value="Bí mật (mật khẩu DB, khoá S3, token GHCR) nằm trong ansible-vault, Ansible ghi ra tệp .env quyền 0600 trên VM. Tất cả VM tự tắt lúc 23:00." style="text;html=1;whiteSpace=wrap;fontSize=11;align=left;verticalAlign=top;fontSize=10;fontColor=#666666;" vertex="1" parent="1">
-          <mxGeometry x="40" y="625" width="1180" height="40" as="geometry" />
+        <mxCell id="c18" parent="1" style="text;html=1;whiteSpace=wrap;fontSize=11;align=left;verticalAlign=top;fontSize=10;fontColor=#666666;" value="Bí mật (mật khẩu DB, khoá S3, token GHCR) nằm trong ansible-vault, Ansible ghi ra tệp .env quyền 0600 trên VM. Tất cả VM tự tắt lúc 23:00." vertex="1">
+          <mxGeometry height="40" width="1180" x="40" y="625" as="geometry" />
         </mxCell>
-        <mxCell id="c19" value="Chú thích" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;fontStyle=1;fontSize=11;fillColor=#FFFFFF;strokeColor=#999999;fontSize=10;" vertex="1" parent="1">
-          <mxGeometry x="950" y="680" width="270" height="56" as="geometry" />
+        <mxCell id="c19" parent="1" style="rounded=0;whiteSpace=wrap;html=1;verticalAlign=top;align=left;spacingLeft=10;fontStyle=1;fontSize=11;fillColor=#FFFFFF;strokeColor=#999999;fontSize=10;" value="Chú thích" vertex="1">
+          <mxGeometry height="56" width="270" x="950" y="680" as="geometry" />
         </mxCell>
-        <mxCell id="c20" value="" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#B85450;dashed=1;strokeWidth=2;" edge="1" parent="1">
+        <mxCell id="c20" edge="1" parent="1" style="html=1;endArrow=classic;fontSize=10;labelBackgroundColor=#ffffff;strokeColor=#B85450;dashed=1;strokeWidth=2;" value="">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="962" y="716" as="sourcePoint" />
             <mxPoint x="1012" y="716" as="targetPoint" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="c21" value="Sao lưu" style="text;html=1;whiteSpace=wrap;fontSize=11;align=left;verticalAlign=top;fontSize=10;verticalAlign=middle;" vertex="1" parent="1">
-          <mxGeometry x="1020" y="707" width="195" height="18" as="geometry" />
+        <mxCell id="c21" parent="1" style="text;html=1;whiteSpace=wrap;fontSize=11;align=left;verticalAlign=top;fontSize=10;verticalAlign=middle;" value="Sao lưu" vertex="1">
+          <mxGeometry height="18" width="195" x="1020" y="707" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
