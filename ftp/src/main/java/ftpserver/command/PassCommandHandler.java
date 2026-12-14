@@ -2,6 +2,7 @@ package ftpserver.command;
 
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.regex.Pattern;
 
 import ftpserver.acl.Perm;
 import ftpserver.auth.User;
@@ -14,7 +15,7 @@ import ftpserver.fs.PathResolver;
 public final class PassCommandHandler implements CommandHandler {
 
     private static final int MAX_FAILED_LOGINS = 3;
-    private static final java.util.regex.Pattern SAFE_NAME = java.util.regex.Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]*");
+    private static final Pattern SAFE_NAME = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._-]*");
 
     @Override public boolean requiresAuth()  { return false; }
     @Override public boolean requiresWrite() { return false; }

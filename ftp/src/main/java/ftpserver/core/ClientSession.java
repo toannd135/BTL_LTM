@@ -278,7 +278,7 @@ public class ClientSession implements Runnable {
         return controlSocket.getInetAddress() == null ? "-" : controlSocket.getInetAddress().getHostAddress();
     }
 
-    public void logout() {
+    public void     logout() {
         if (user != null) {
             audit("LOGOUT", "REIN", true);
         }
