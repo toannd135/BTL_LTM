@@ -1175,22 +1175,31 @@ public class MainWindow {
 
     private TransferQueue newTransferQueue(String host, int port, String user, String pass, boolean requireTls) {
         int gen = queueGeneration;
-        return new TransferQueue(() -> {
-            RemoteSession t = new FtpSession();
-            t.setLogListener((dir, line) -> Platform.runLater(() ->
-                    appendLog("[truyền] " + (dir.equals("SEND") ? "> " : "< ") + line)));
+        return new TransferQueue(
+                () -> openTransferSession(host, port, user, pass, requireTls),
+                job -> Platform.runLater(() -> {
+                    if (gen == queueGeneration) {
+                        onJobChanged(job);
+                    }
+                }));
+    }
+
+    private RemoteSession openTransferSession(String host, int port, String user, String pass, boolean requireTls)
+            throws IOException, FtpException {
+        RemoteSession t = new FtpSession();
+        t.setLogListener((dir, line) -> Platform.runLater(() ->
+                appendLog("[truyền] " + (dir.equals("SEND") ? "> " : "< ") + line)));
+        try {
             t.connect(host, port);
             if (requireTls && !t.isSecure()) {
-                t.close();
                 throw new IOException("Kết nối truyền tệp không được mã hóa TLS, trong khi kết nối duyệt có mã hóa");
             }
             t.login(user, pass);
             return t;
-        }, job -> Platform.runLater(() -> {
-                if (gen == queueGeneration) {
-                    onJobChanged(job);
-                }
-            }));
+        } catch (IOException | FtpException e) {
+            t.close();
+            throw e;
+        }
     }
 
     private void closeTransfers() {
