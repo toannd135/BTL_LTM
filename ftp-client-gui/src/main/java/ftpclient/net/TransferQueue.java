@@ -276,10 +276,26 @@ public final class TransferQueue implements Closeable {
         }
     }
 
+    private static final class DirUpload {
+        int files;
+        long bytes;
+    }
+
     private String uploadDirectory(RemoteSession s, Job job) throws IOException, FtpException {
-        long total;
-        try (var walk = Files.walk(job.localPath)) {
-            total = walk.filter(Files::isRegularFile).mapToLong(f -> {
+        job.total = Math.max(totalSize(job.localPath), 1);
+        DirUpload sent = new DirUpload();
+        String start = currentDir;
+        // Đang đi sâu vào cây thư mục: nếu lỗi giữa chừng, việc sau phải CWD lại.
+        currentDir = null;
+        uploadTree(s, job, job.localPath, sent);
+        currentDir = start;
+        job.current = "";
+        return sent.files + " tệp";
+    }
+
+    private static long totalSize(Path dir) throws IOException {
+        try (var walk = Files.walk(dir)) {
+            return walk.filter(Files::isRegularFile).mapToLong(f -> {
                 try {
                     return Files.size(f);
                 } catch (IOException e) {
@@ -287,24 +303,42 @@ public final class TransferQueue implements Closeable {
                 }
             }).sum();
         }
-        job.total = Math.max(total, 1);
-        int[] count = {0};
-        long[] doneBytes = {0};
-        String start = currentDir;
-        currentDir = null;
-        uploadTree(s, job, job.localPath, count, doneBytes);
-        currentDir = start;
-        job.current = "";
-        return count[0] + " tệp";
     }
 
-    private void uploadTree(RemoteSession s, Job job, Path dir, int[] count, long[] doneBytes)
+    private void uploadTree(RemoteSession s, Job job, Path dir, DirUpload sent)
             throws IOException, FtpException {
-        String name = dir.getFileName().toString();
+        createAndEnter(s, dir.getFileName().toString());
+        try {
+            List<Path> children;
+            try (var stream = Files.list(dir)) {
+                children = stream.sorted().toList();
+            }
+            for (Path p : children) {
+                if (job.cancelRequested) {
+                    throw new RemoteSession.CancelledException("Đã hủy tải thư mục");
+                }
+                if (Files.isDirectory(p)) {
+                    uploadTree(s, job, p, sent);
+                } else if (Files.isRegularFile(p)) {
+                    uploadFileInTree(s, job, p, sent);
+                }
+            }
+        } catch (IOException | FtpException | RuntimeException e) {
+            try {
+                s.cdup();
+            } catch (Exception ignored) {
+            }
+            throw e;
+        }
+        s.cdup();
+    }
+
+    private void createAndEnter(RemoteSession s, String name) throws IOException, FtpException {
         FtpException mkdError = null;
         try {
             s.mkd(name);
         } catch (FtpException e) {
+            // Thư mục có thể đã tồn tại, nên thử CWD rồi mới kết luận.
             mkdError = e;
         }
         try {
@@ -316,33 +350,16 @@ public final class TransferQueue implements Closeable {
             throw new FtpException(e.code(), "Không vào được thư mục '" + name
                     + "' trên máy chủ: tên này đã tồn tại nhưng là tệp hoặc thư mục bạn không có quyền đọc.");
         }
-        try {
-            List<Path> children;
-            try (var stream = Files.list(dir)) {
-                children = stream.sorted().toList();
-            }
-            for (Path p : children) {
-                if (job.cancelRequested) {
-                    throw new RemoteSession.CancelledException("Đã hủy tải thư mục");
-                }
-                if (Files.isDirectory(p)) {
-                    uploadTree(s, job, p, count, doneBytes);
-                } else if (Files.isRegularFile(p)) {
-                    job.current = p.getFileName().toString();
-                    long base = doneBytes[0];
-                    s.upload(p.getFileName().toString(), p, (d, t) -> job.progress(base + d, job.total));
-                    doneBytes[0] = base + Files.size(p);
-                    count[0]++;
-                }
-            }
-        } catch (IOException | FtpException | RuntimeException e) {
-            try {
-                s.cdup();
-            } catch (Exception ignored) {
-            }
-            throw e;
-        }
-        s.cdup();
+    }
+
+    private void uploadFileInTree(RemoteSession s, Job job, Path file, DirUpload sent)
+            throws IOException, FtpException {
+        String name = file.getFileName().toString();
+        job.current = name;
+        long sentBefore = sent.bytes;
+        s.upload(name, file, (done, total) -> job.progress(sentBefore + done, job.total));
+        sent.bytes = sentBefore + Files.size(file);
+        sent.files++;
     }
 
     public boolean awaitIdle(long timeout, TimeUnit unit) throws InterruptedException {

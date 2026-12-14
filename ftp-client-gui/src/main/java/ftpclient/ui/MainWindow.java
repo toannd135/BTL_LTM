@@ -681,77 +681,79 @@ public class MainWindow {
         session = newSession();
         RemoteSession s = session;
         setState(ConnectionState.CONNECTING, "");
-        worker.submit(() -> {
-            try {
-                s.connect(host, port);
-                if (!s.isSecure() && !confirmPlainLogin()) {
-                    s.close();
-                    Platform.runLater(() -> {
-                        appendLog("Đã hủy: máy chủ không hỗ trợ mã hóa TLS.");
-                        setState(ConnectionState.DISCONNECTED, "");
-                    });
-                    return;
-                }
-                String role = s.login(user, pass);
-                List<RemoteFile> files = s.list();
-                String pwd = s.pwd();
-                boolean secure = s.isSecure();
-                Platform.runLater(() -> {
-                    closeTransfers();
-                    transfers = newTransferQueue(host, port, user, pass, secure);
-                    setState(ConnectionState.CONNECTED, role);
-                    showRemote(pwd, files);
-                });
-            } catch (Exception ex) {
+        worker.submit(() -> logIn(s, host, port, user, pass));
+    }
+
+    private void logIn(RemoteSession s, String host, int port, String user, String pass) {
+        try {
+            s.connect(host, port);
+            if (!s.isSecure() && !confirmPlainLogin()) {
                 s.close();
                 Platform.runLater(() -> {
-                    passField.clear();
+                    appendLog("Đã hủy: máy chủ không hỗ trợ mã hóa TLS.");
                     setState(ConnectionState.DISCONNECTED, "");
-                    appendLog("LỖI KẾT NỐI: " + ex.getMessage());
-                    showError(ex);
                 });
+                return;
             }
-        });
+            String role = s.login(user, pass);
+            List<RemoteFile> files = s.list();
+            String pwd = s.pwd();
+            boolean secure = s.isSecure();
+            Platform.runLater(() -> {
+                closeTransfers();
+                transfers = newTransferQueue(host, port, user, pass, secure);
+                setState(ConnectionState.CONNECTED, role);
+                showRemote(pwd, files);
+            });
+        } catch (Exception ex) {
+            s.close();
+            Platform.runLater(() -> {
+                passField.clear();
+                setState(ConnectionState.DISCONNECTED, "");
+                appendLog("LỖI KẾT NỐI: " + ex.getMessage());
+                showError(ex);
+            });
+        }
     }
 
     private static String validateConnectionInput(String host, String portText, String user, String pass) {
-                if (host.isEmpty() || host.chars().anyMatch(Character::isWhitespace)) {
-                    return "Máy chủ không được để trống và không được chứa khoảng trắng.";
-                }
-                int port;
-                try {
-                    port = Integer.parseInt(portText);
-                } catch (NumberFormatException e) {
-                    return "Cổng phải là số nguyên từ 1 đến 65535.";
-                }
-                if (port < 1 || port > 65535) {
-                    return "Cổng phải nằm trong khoảng 1 đến 65535.";
-                }
-                if (user.isEmpty()) {
-                    return "Vui lòng nhập tên tài khoản.";
-                }
-                if (!user.equals("anonymous")
-                        && (user.length() < MIN_USERNAME_LENGTH || user.length() > MAX_USERNAME_LENGTH
-                        || !user.matches("[A-Za-z0-9][A-Za-z0-9._-]*"))) {
-                    return "Tên tài khoản dài 1-32 ký tự, bắt đầu bằng chữ/số và chỉ dùng chữ, số, '.', '_' hoặc '-'.";
-                }
-                if (pass.isEmpty()) {
-                    return "Vui lòng nhập mật khẩu.";
-                }
-                return null;
-            }
-
-        private void showInputError(String message) {
-            appendLog("DỮ LIỆU KẾT NỐI: " + message);
-            Alert a = new Alert(Alert.AlertType.WARNING, message, ButtonType.CLOSE);
-            a.setHeaderText("Kiểm tra thông tin đăng nhập");
-            a.setResizable(true);
-            if (remoteTable.getScene() != null) {
-                a.initOwner(remoteTable.getScene().getWindow());
-            }
-            AppIcon.apply(a);
-            a.show();
+        if (host.isEmpty() || host.chars().anyMatch(Character::isWhitespace)) {
+            return "Máy chủ không được để trống và không được chứa khoảng trắng.";
         }
+        int port;
+        try {
+            port = Integer.parseInt(portText);
+        } catch (NumberFormatException e) {
+            return "Cổng phải là số nguyên từ 1 đến 65535.";
+        }
+        if (port < 1 || port > 65535) {
+            return "Cổng phải nằm trong khoảng 1 đến 65535.";
+        }
+        if (user.isEmpty()) {
+            return "Vui lòng nhập tên tài khoản.";
+        }
+        if (!user.equals("anonymous")
+                && (user.length() < MIN_USERNAME_LENGTH || user.length() > MAX_USERNAME_LENGTH
+                || !user.matches("[A-Za-z0-9][A-Za-z0-9._-]*"))) {
+            return "Tên tài khoản dài 1-32 ký tự, bắt đầu bằng chữ/số và chỉ dùng chữ, số, '.', '_' hoặc '-'.";
+        }
+        if (pass.isEmpty()) {
+            return "Vui lòng nhập mật khẩu.";
+        }
+        return null;
+    }
+
+    private void showInputError(String message) {
+        appendLog("DỮ LIỆU KẾT NỐI: " + message);
+        Alert a = new Alert(Alert.AlertType.WARNING, message, ButtonType.CLOSE);
+        a.setHeaderText("Kiểm tra thông tin đăng nhập");
+        a.setResizable(true);
+        if (remoteTable.getScene() != null) {
+            a.initOwner(remoteTable.getScene().getWindow());
+        }
+        AppIcon.apply(a);
+        a.show();
+    }
 
     private void releaseSession() {
         closeTransfers();
@@ -858,36 +860,7 @@ public class MainWindow {
         userBox.setPromptText("gõ để tìm người dùng…");
         Set<String> picked = new LinkedHashSet<>();
         FlowPane chips = new FlowPane(6, 6);
-        ContextMenu suggest = new ContextMenu();
-        AtomicInteger querySeq = new AtomicInteger();
-        Consumer<String> pick = name -> {
-            picked.add(name);
-            userBox.clear();
-            suggest.hide();
-            renderChips(chips, picked);
-        };
-        userBox.textProperty().addListener((o, was, now) -> {
-            String q = now.trim();
-            int seq = querySeq.incrementAndGet();
-            if (q.isEmpty() || q.contains(" ")) {
-                suggest.hide();
-                return;
-            }
-            worker.submit(() -> {
-                List<String> names = findUsers(q);
-                Platform.runLater(() -> {
-                    if (seq != querySeq.get()) {
-                        return;
-                    }
-                    showSuggestions(suggest, userBox, names, picked, pick);
-                });
-            });
-        });
-        userBox.setOnAction(ev -> {
-            if (!suggest.getItems().isEmpty() && !suggest.getItems().get(0).isDisable()) {
-                pick.accept(suggest.getItems().get(0).getText());
-            }
-        });
+        setupUserSearch(userBox, picked, chips);
         ComboBox<String> permBox = new ComboBox<>(FXCollections.observableArrayList("READ", "DOWNLOAD", "WRITE", "NONE"));
         permBox.setValue("READ");
         permBox.setTooltip(new Tooltip("NONE = thu hồi quyền"));
@@ -934,6 +907,39 @@ public class MainWindow {
         });
         loadAcl(file, aclArea);
         dialog.show();
+    }
+
+    private void setupUserSearch(TextField userBox, Set<String> picked, FlowPane chips) {
+        ContextMenu suggest = new ContextMenu();
+        AtomicInteger querySeq = new AtomicInteger();
+        Consumer<String> pick = name -> {
+            picked.add(name);
+            userBox.clear();
+            suggest.hide();
+            renderChips(chips, picked);
+        };
+        userBox.textProperty().addListener((o, was, now) -> {
+            String q = now.trim();
+            int seq = querySeq.incrementAndGet();
+            if (q.isEmpty() || q.contains(" ")) {
+                suggest.hide();
+                return;
+            }
+            worker.submit(() -> {
+                List<String> names = findUsers(q);
+                Platform.runLater(() -> {
+                    // Bỏ kết quả cũ nếu người dùng đã gõ tiếp.
+                    if (seq == querySeq.get()) {
+                        showSuggestions(suggest, userBox, names, picked, pick);
+                    }
+                });
+            });
+        });
+        userBox.setOnAction(ev -> {
+            if (!suggest.getItems().isEmpty() && !suggest.getItems().get(0).isDisable()) {
+                pick.accept(suggest.getItems().get(0).getText());
+            }
+        });
     }
 
     private static void renderChips(FlowPane chips, Set<String> picked) {
@@ -1109,17 +1115,7 @@ public class MainWindow {
         }
         Path dest;
         try {
-            if (openCacheDir == null) {
-                openCacheDir = Files.createTempDirectory("ftpclient-open-");
-                openCacheDir.toFile().deleteOnExit();
-            }
-            dest = openCacheDir.resolve(sel.name());
-        } catch (IOException ex) {
-            showError(ex);
-            return;
-        }
-        try {
-            Files.deleteIfExists(dest);
+            dest = freshCacheFile(sel.name());
         } catch (IOException ex) {
             showError(ex);
             return;
@@ -1130,6 +1126,16 @@ public class MainWindow {
                 openLocal(dest);
             }
         });
+    }
+
+    private Path freshCacheFile(String name) throws IOException {
+        if (openCacheDir == null) {
+            openCacheDir = Files.createTempDirectory("ftpclient-open-");
+            openCacheDir.toFile().deleteOnExit();
+        }
+        Path file = openCacheDir.resolve(name);
+        Files.deleteIfExists(file);
+        return file;
     }
 
     private void openLocal(Path file) {
