@@ -72,6 +72,18 @@ class TransferQueueTest {
     }
 
     @Test
+    void vietnameseFileName_survivesUploadAndListing(@TempDir Path tmp) throws Exception {
+        String name = "Báo cáo tiến độ.docx";
+        Job job = queue.upload("/x", Files.write(tmp.resolve(name), new byte[7]));
+        await();
+        assertEquals(State.DONE, job.state(), String.valueOf(job.error()));
+        assertEquals(7L, server.uploads.get("/x/" + name));
+
+        server.addFile(name, 7);
+        assertTrue(login().list().stream().anyMatch(f -> f.name().equals(name)), "tên trong danh sách bị hỏng");
+    }
+
+    @Test
     void uploadDirectory_recursesAndReturnsToStartDir(@TempDir Path tmp) throws Exception {
         Path root = Files.createDirectories(tmp.resolve("proj/src"));
         Files.write(tmp.resolve("proj/readme.md"), new byte[10]);
