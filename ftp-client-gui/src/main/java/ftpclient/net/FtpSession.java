@@ -74,8 +74,8 @@ public class FtpSession implements RemoteSession {
     }
 
     private void attachStreams(Socket socket) throws IOException {
-        reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.US_ASCII));
-        writer = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.US_ASCII), false);
+        reader = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+        writer = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), false);
     }
 
     private void negotiateTls(String host, int port) throws IOException {
@@ -305,7 +305,7 @@ public class FtpSession implements RemoteSession {
         data = secureData(data);
         List<RemoteFile> result = new ArrayList<>();
         try (BufferedReader dr = new BufferedReader(
-                new InputStreamReader(data.getInputStream(), StandardCharsets.US_ASCII))) {
+                new InputStreamReader(data.getInputStream(), StandardCharsets.UTF_8))) {
             String line;
             while ((line = dr.readLine()) != null) {
                 RemoteFile f = parseLine(line);

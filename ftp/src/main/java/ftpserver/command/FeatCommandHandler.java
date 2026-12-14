@@ -23,6 +23,7 @@ public final class FeatCommandHandler implements CommandHandler {
         features.add("SIZE");
         features.add("MDTM");
         features.add("REST STREAM");
+        features.add("UTF8");
         session.replyMulti(FtpReply.SYSTEM_STATUS, "Features:", features, "End");
     }
 }
