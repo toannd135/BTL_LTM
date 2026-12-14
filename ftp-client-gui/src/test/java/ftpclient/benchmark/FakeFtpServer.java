@@ -146,8 +146,8 @@ public final class FakeFtpServer implements AutoCloseable {
 
         Conn(Socket control) throws IOException {
             this.control = control;
-            this.in = new BufferedReader(new InputStreamReader(control.getInputStream(), StandardCharsets.US_ASCII));
-            this.out = new PrintWriter(control.getOutputStream(), false, StandardCharsets.US_ASCII);
+            this.in = new BufferedReader(new InputStreamReader(control.getInputStream(), StandardCharsets.UTF_8));
+            this.out = new PrintWriter(control.getOutputStream(), false, StandardCharsets.UTF_8);
         }
 
         private void reply(String line) {
@@ -255,7 +255,7 @@ public final class FakeFtpServer implements AutoCloseable {
                     sb.append("-rw-r--r-- 1 owner group ").append(e.getValue()).append(" Jan 01 00:00 ")
                             .append(e.getKey()).append("\r\n");
                 }
-                data.getOutputStream().write(sb.toString().getBytes(StandardCharsets.US_ASCII));
+                data.getOutputStream().write(sb.toString().getBytes(StandardCharsets.UTF_8));
             }
             reply("226 Transfer complete");
         }

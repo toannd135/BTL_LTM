@@ -143,8 +143,8 @@ public class ClientSession implements Runnable {
     }
 
     private void openStreams() throws IOException {
-        reader = new BufferedReader(new InputStreamReader(ioSocket.getInputStream(), StandardCharsets.US_ASCII));
-        writer = new PrintWriter(new OutputStreamWriter(ioSocket.getOutputStream(), StandardCharsets.US_ASCII), false);
+        reader = new BufferedReader(new InputStreamReader(ioSocket.getInputStream(), StandardCharsets.UTF_8));
+        writer = new PrintWriter(new OutputStreamWriter(ioSocket.getOutputStream(), StandardCharsets.UTF_8), false);
     }
 
     public void upgradeToTls() throws IOException {

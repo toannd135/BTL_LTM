@@ -56,7 +56,7 @@ final class ListingFormatter {
             listing.append("\r\n");
         }
         try (OutputStream out = dataSocket.getOutputStream()) {
-            out.write(listing.toString().getBytes(StandardCharsets.US_ASCII));
+            out.write(listing.toString().getBytes(StandardCharsets.UTF_8));
             out.flush();
         }
     }
