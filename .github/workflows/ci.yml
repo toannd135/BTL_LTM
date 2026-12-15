@@ -136,8 +136,28 @@ jobs:
 
       - name: Build jar + gom dependency (JavaFX đúng theo OS)
         run: |
-          mvn -B verify
-          mvn -B dependency:copy-dependencies -DoutputDirectory=target/libs -DincludeScope=runtime
+          run_maven_with_retry() {
+            local attempt=1
+            while (( attempt <= 3 )); do
+              local log="$RUNNER_TEMP/maven-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-${attempt}.log"
+              if mvn -B -U "$@" >"$log" 2>&1; then
+                cat "$log"
+                rm -f "$log"
+                return 0
+              fi
+              cat "$log"
+              if ! grep -Eqi 'status code: 429|Too Many Requests|HTTP 429' "$log" || (( attempt == 3 )); then
+                rm -f "$log"
+                return 1
+              fi
+              rm -f "$log"
+              sleep $((30 * attempt))
+              attempt=$((attempt + 1))
+            done
+          }
+
+          run_maven_with_retry verify
+          run_maven_with_retry dependency:copy-dependencies -DoutputDirectory=target/libs -DincludeScope=runtime
           JAR=$(basename target/ftpclient-gui-*.jar)
           cp "target/$JAR" target/libs/
           echo "JAR=$JAR" >> "$GITHUB_ENV"
