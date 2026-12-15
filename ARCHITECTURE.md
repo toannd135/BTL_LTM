@@ -8,7 +8,7 @@ Hệ thống gồm FTP/FTPS server, ứng dụng FTP client JavaFX, trang quản
 
 ```mermaid
 flowchart LR
-    C["FTP client<br/>JavaFX hoặc client khác"] -- "Control :2121<br/>Data :50000-50100 (PASV)" --> F["FTP/FTPS server<br/>Java 21"]
+    C["FTP client<br/>JavaFX hoặc client khác"] -- "Control :2121<br/>Data :50000-50199 (PASV)" --> F["FTP/FTPS server<br/>Java 21"]
     A["Quản trị viên<br/>trình duyệt"] --> W["Admin web<br/>FastAPI"]
     F -- "JDBC" --> D[("PostgreSQL")]
     W --> D
@@ -18,7 +18,7 @@ flowchart LR
     W -- "quét tệp" --> AV
 ```
 
-Server giữ kênh điều khiển trong suốt phiên. Các thao tác `LIST`, `NLST`, `RETR`, `STOR` và `APPE` mở kênh dữ liệu riêng; cấu hình PASV mặc định sử dụng dải cổng `50000–50100`. FTPS dùng `AUTH TLS` để nâng cấp kênh điều khiển, sau đó `PBSZ 0` và `PROT P` để bảo vệ kênh dữ liệu.
+Server giữ kênh điều khiển trong suốt phiên. Các thao tác `LIST`, `NLST`, `RETR`, `STOR` và `APPE` mở kênh dữ liệu riêng; cấu hình PASV mặc định sử dụng dải cổng `50000–50199`. FTPS dùng `AUTH TLS` để nâng cấp kênh điều khiển, sau đó `PBSZ 0` và `PROT P` để bảo vệ kênh dữ liệu.
 
 ## 2. Thành phần phần mềm
 

@@ -37,7 +37,7 @@ cd ftp
 docker compose up --build
 ```
 
-Compose bật S3 storage qua SeaweedFS. FTP server lắng nghe cổng điều khiển `2121` và dải cổng dữ liệu passive `50000–50100`. Các volume PostgreSQL, SeaweedFS và log được giữ lại khi chạy `docker compose down`; không dùng `-v` nếu muốn giữ dữ liệu.
+Compose bật S3 storage qua SeaweedFS. FTP server lắng nghe cổng điều khiển `2121` và dải cổng dữ liệu passive `50000–50199`. Các volume PostgreSQL, SeaweedFS và log được giữ lại khi chạy `docker compose down`; không dùng `-v` nếu muốn giữ dữ liệu.
 
 Compose không khởi chạy trang quản trị. Cách cài đặt và chạy trang này được hướng dẫn trong [`ftp/admin-web/README.md`](ftp/admin-web/README.md).
 

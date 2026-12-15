@@ -46,7 +46,7 @@ variable "ssh_allowed_cidr" {
 }
 
 variable "ftp_allowed_cidr" {
-  description = "Dai IP duoc dung FTP (cong 2121 va 50000-50100)"
+  description = "Dai IP duoc dung FTP (cong 2121 va 50000-50199)"
   type        = string
   default     = "0.0.0.0/0"
 }

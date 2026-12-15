@@ -43,7 +43,7 @@ Muốn sửa sơ đồ thì sửa `gen_azure_drawio.py` rồi chạy `python3 do
 |---|---|---|---|---|
 | `nsg-ftpsrv` | `ssh_allowed_cidr` | 22/TCP | Allow | SSH quản trị VM-A |
 | `nsg-ftpsrv` | `ftp_allowed_cidr` (mặc định 0.0.0.0/0) | 2121/TCP | Allow | FTP control |
-| `nsg-ftpsrv` | `ftp_allowed_cidr` | 50000-50100/TCP | Allow | FTP passive data |
+| `nsg-ftpsrv` | `ftp_allowed_cidr` | 50000-50199/TCP | Allow | FTP passive data |
 | `nsg-ftpsrv` | `admin_web_allowed_cidr` (tuỳ chọn) | 8080/TCP | Allow | Trang quản trị |
 | `nsg-ftpsrv-storage` | 10.20.1.10 (VM-A) | 22, 8333, 3310/TCP | Allow | SSH (Ansible qua ProxyCommand), S3, clamd |
 | `nsg-ftpsrv-storage` | VirtualNetwork | * | Deny (ưu tiên 4000) | Chặn rule mặc định AllowVnetInBound |
@@ -54,7 +54,7 @@ Muốn sửa sơ đồ thì sửa `gen_azure_drawio.py` rồi chạy `python3 do
 
 | Dịch vụ | Chạy ở | Cổng | Vai trò |
 |---|---|---|---|
-| `ftpserver` (Java 21) | VM-A, Docker | 2121, 50000-50100 | FTP/FTPS, quét trước khi commit, RBAC + ACL |
+| `ftpserver` (Java 21) | VM-A, Docker | 2121, 50000-50199 | FTP/FTPS, quét trước khi commit, RBAC + ACL |
 | `ftpadmin` (FastAPI) | VM-A, Docker | 8080 | Quản trị tài khoản, vai trò, tệp, cách ly, audit |
 | `clamd` (ClamAV) | VM-B, Docker | 3310 | Quét INSTREAM |
 | SeaweedFS | VM-B, Docker | 8333 (S3) | Bucket `ftp-files` và `ftp-files-quarantine` |

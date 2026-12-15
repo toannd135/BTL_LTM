@@ -64,7 +64,7 @@ services:
       # FTP_SCAN_ENFORCE: "true"
     ports:
       - "2121:2121"
-      - "50000-50100:50000-50100"
+      - "50000-50199:50000-50199"
     volumes:
       - ftp-logs:/app/logs
       - ./certs:/app/certs:ro

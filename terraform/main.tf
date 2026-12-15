@@ -67,7 +67,7 @@ resource "azurerm_network_security_group" "main" {
     access                     = "Allow"
     protocol                   = "Tcp"
     source_port_range          = "*"
-    destination_port_range     = "50000-50100"
+    destination_port_range     = "50000-50199"
     source_address_prefix      = var.ftp_allowed_cidr
     destination_address_prefix = "*"
   }

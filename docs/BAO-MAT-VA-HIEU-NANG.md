@@ -88,6 +88,7 @@ Kết quả đo ngày 2026-11-06 (loopback, một máy 16 nhân, file 20 MB, FTP
 | 100 | 6,71 s | 596 MB/s |
 | 200 | 13,70 s | 584 MB/s |
 
-- Server chịu được 200 kết nối đồng thời không lỗi; thông lượng bão hòa ~600 MB/s từ khoảng 10 client; thời gian cả đợt tăng tuyến tính theo số client.
+- Bảng benchmark trên là số liệu trước khi thêm admission limit. Mặc định hiện tại server chỉ nhận tối đa `100` session toàn cục và `5` session từ mỗi IP; các lượt benchmark 50–200 client đồng thời cần cấu hình/thiết kế benchmark phù hợp trước khi so sánh lại.
+- Ở benchmark trước khi có admission limit, server chịu được 200 kết nối đồng thời không lỗi; thông lượng bão hòa ~600 MB/s từ khoảng 10 client; thời gian cả đợt tăng tuyến tính theo số client.
 - Cột "MB/s up/down" của script (tổng byte / thời gian trung bình mỗi client) **bị thổi phồng** khi client không chạy chồng nhau (vd. 100 client cho 13.888 MB/s upload), nên báo cáo dùng cột "MB/s thực" (wall-clock).
 - Loopback không có độ trễ và băng thông mạng thật nên chỉ phản ánh chi phí phần mềm. Chưa đo FTPS, S3/SeaweedFS, clamd; số liệu cho báo cáo nên đo lại giữa hai máy hoặc từ client tới VM Azure.

@@ -1,4 +1,4 @@
-# VM-B: SeaweedFS (kho tep) + clamd (quet ma doc). VM-A (1 GB) chi chay FTP server + admin-web.
+# VM-B: SeaweedFS (kho tep) + clamd (quet ma doc). VM-A chi chay FTP server + admin-web.
 # Chi nhan ket noi tu VM-A: SSH (Ansible di qua VM-A bang ProxyCommand), S3 8333, clamd 3310.
 
 variable "storage_vm_size" {

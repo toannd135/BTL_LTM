@@ -41,7 +41,7 @@ Trước khi đọc từng dòng code, bạn cần nắm **3 điểm cốt lõi*
                     │   FTP Server (Port 21)  │
                     └───────────┬─────────────┘
                                 │
-        Kênh 2: Data Channel    │ Port trong dải [data.port.min, data.port.max] (VD: 50000-50100)
+        Kênh 2: Data Channel    │ Port trong dải [data.port.min, data.port.max] (VD: 50000-50199)
         (Mở khi truyền, xong đóng)▼
                     ┌─────────────────────────┐
                     │ Danh sách / Nội dung tệp│
@@ -55,7 +55,8 @@ Trước khi đọc từng dòng code, bạn cần nắm **3 điểm cốt lõi*
    - **PASV (Passive Mode):** Server mở sẵn một `ServerSocket` ở một port rảnh (ví dụ `50005`), báo IP + Port cho Client (`227`). Khi truyền dữ liệu, Client chủ động kết nối vào port đó.
    - **PORT (Active Mode):** Client mở port trên máy mình và báo IP + Port cho Server (`PORT h1,h2,h3,h4,p1,p2`). Khi truyền dữ liệu, Server chủ động kết nối ngược về Client.
 3. **Mô hình đa luồng (Multi-threading):**
-   - `FtpServer` dùng `Executors.newFixedThreadPool(20)`. Luồng chính chỉ làm nhiệm vụ `accept()` kết nối mới, rồi ném mỗi `ClientSession` vào thread pool để các client không làm nghẽn nhau.
+   - `FtpServer` dùng virtual threads nhưng chỉ nhận tối đa `100` session đồng thời và tối đa `5` session từ cùng một IP. Kết nối vượt giới hạn nhận `421` rồi bị đóng trước khi tạo `ClientSession`.
+   - Mỗi phiên chưa đăng nhập có idle timeout `14` giây và deadline tổng `15` giây. Sau khi xác thực, phiên chuyển sang `idle.timeout.seconds` trong cấu hình.
 
 ---
 
@@ -126,30 +127,36 @@ Main.main() [Main.java#L51-L87]
 Luồng chạy nằm trong [FtpServer.java#L53-L79](file:///mnt/01DC7E1E309A75E0/CODE/BTL_LTM/ftp/src/main/java/ftpserver/core/FtpServer.java#L53-L79):
 
 ```java
-54: pool = Executors.newFixedThreadPool(MAX_CONCURRENT_SESSIONS); // MAX_CONCURRENT_SESSIONS = 20
-55: listener = new ServerSocket(config.controlPort());
-56: running = true;
+pool = Executors.newVirtualThreadPerTaskExecutor();
+listener = new ServerSocket(config.controlPort());
+running = true;
 ...
-60: if (services.sessions() != null) {
-61:     services.sessions().start();
-62: }
+if (services.sessions() != null) {
+    services.sessions().start();
+}
 64: while (running) {
-66:     Socket client = listener.accept();
-69:     client.setTcpNoDelay(true);
-70:     ClientSession session = new ClientSession(client, registry, userManager, pathResolver, config, tls, audit, services);
-71:     pool.submit(session);
+    Socket client = listener.accept();
+    String ip = client.getInetAddress().getHostAddress();
+    if (limiter.tryAcquire(ip) != ConnectionLimiter.Result.ACQUIRED) {
+        reject(client, "421 ...");
+        continue;
+    }
+    ClientSession session = new ClientSession(...);
+    pool.execute(() -> {
+        try { session.run(); }
+        finally { limiter.release(ip); }
+    });
 78: }
 ```
 
 ### Luồng chạy qua các hàm & ý nghĩa:
-1. **`FtpServer.start()` ([FtpServer.java#L54-L62](file:///mnt/01DC7E1E309A75E0/CODE/BTL_LTM/ftp/src/main/java/ftpserver/core/FtpServer.java#L54-L62)):**
-   - Tạo `ExecutorService` gồm cố định `20` worker thread (`#L54`), mở `ServerSocket` lắng nghe ở `control.port` (`#L55`).
+1. **`FtpServer.start()` ([FtpServer.java](file:///mnt/01DC7E1E309A75E0/CODE/BTL_LTM/ftp/src/main/java/ftpserver/core/FtpServer.java)):**
+   - Tạo virtual-thread executor và giới hạn `100` session toàn server, `5` session/IP bằng `ConnectionLimiter`.
    - Gọi `services.sessions().start()` ([SessionRegistry.java#L56-L66](file:///mnt/01DC7E1E309A75E0/CODE/BTL_LTM/ftp/src/main/java/ftpserver/core/SessionRegistry.java#L56-L66)): dọn các bản ghi phiên cũ còn sót lại do crash (`purgeStale()` xóa dòng có `last_seen` quá 60s ở `#L77-L79`) và bật luồng daemon `session-heartbeat` chạy `heartbeat()` mỗi `5s` (`#L64`).
-2. **Đón kết nối mới (`#L66-L71`):**
-   - `listener.accept()` (`#L66`) block luồng chính cho tới khi HĐH hoàn tất bắt tay TCP 3 bước với 1 client và trả về `Socket client`.
-   - `client.setTcpNoDelay(true)` (`#L69`): tắt thuật toán Nagle trên kênh điều khiển. Ý nghĩa: khi server gửi liên tiếp `150` rồi `226` trên kênh điều khiển, gói `226` được đẩy đi ngay lập tức thay vì chờ ACK trễ ~40ms từ client.
-   - `new ClientSession(...)` ([ClientSession.java#L106-L124](file:///mnt/01DC7E1E309A75E0/CODE/BTL_LTM/ftp/src/main/java/ftpserver/core/ClientSession.java#L106-L124)): sinh `sessionId` tăng dần (`S1`, `S2`... qua `COUNTER.incrementAndGet()` ở `#L109`), đặt `ioSocket = controlSocket` (`#L123`), trạng thái ban đầu là `SessionState.CONNECTED` (`#L84`).
-   - `pool.submit(session)` (`#L71`): giao `session` (implement `Runnable`) cho một worker thread trong pool chạy `ClientSession.run()`. Luồng chính lập tức quay lên `#L66` để chờ client tiếp theo.
+2. **Đón kết nối mới:**
+   - `listener.accept()` chờ một TCP client; `client.setTcpNoDelay(true)` tắt Nagle trên kênh điều khiển.
+   - Nếu vượt giới hạn tổng hoặc giới hạn IP, server gửi mã `421` và đóng socket mà không tạo session.
+   - Nếu được nhận, `ClientSession.run()` chạy trên virtual thread; permit được trả lại trong `finally` khi session kết thúc.
 
 ---
 
@@ -162,17 +169,17 @@ Khi worker thread nhận `ClientSession`, nó chạy vào `ClientSession.run()` 
 
 ```
 ClientSession.run() [#L128]
-  ├── #L129-L131 : sessions.register(this, remoteIp()) ──> ghi bảng ftp_sessions
-  ├── #L133      : controlSocket.setSoTimeout(idleTimeoutSeconds * 1000)
-  ├── #L134      : openStreams() [#L174-L177] ──> BufferedReader + PrintWriter (US_ASCII)
+  ├── sessions.register(this, remoteIp()) ──> ghi bảng ftp_sessions
+  ├── bắt đầu deadline pre-auth 15 giây; idle read timeout 14 giây
+  ├── openStreams() ──> BufferedReader + PrintWriter (UTF-8)
   ├── #L136      : reply(220, "Service ready") [#L293-L299]
   └── #L138-L166 : while (state != SessionState.CLOSED)
-                     ├── #L141      : line = reader.readLine() (block chờ lệnh, timeout -> 421 & break)
+                     ├── line = reader.readLine() (timeout pre-auth -> 421; deadline đóng socket)
                      ├── #L154-L163 : tách commandName (viết hoa) và arg
                      └── #L165      : dispatch(commandName, arg) [#L203-L247]
 ```
 
-- **Đăng ký phiên & Timeout (`#L129-L134`):** Ghi nhận phiên vào `SessionRegistry` ([SessionRegistry.java#L82-L88](file:///mnt/01DC7E1E309A75E0/CODE/BTL_LTM/ftp/src/main/java/ftpserver/core/SessionRegistry.java#L82-L88)) để trang quản trị theo dõi; đặt socket timeout (`idle.timeout.seconds`, mặc định 300s); gọi `openStreams()` (`#L174-L177`) tạo `reader`/`writer` chuẩn `US_ASCII` trên `ioSocket`.
+- **Đăng ký phiên & Timeout:** Ghi nhận phiên vào `SessionRegistry` ([SessionRegistry.java#L82-L88](file:///mnt/01DC7E1E309A75E0/CODE/BTL_LTM/ftp/src/main/java/ftpserver/core/SessionRegistry.java#L82-L88)). Trước đăng nhập, socket có idle timeout `14` giây và deadline tổng `15` giây; deadline được hủy sau khi xác thực. Sau đăng nhập, dùng `idle.timeout.seconds` (mặc định `300s`). `openStreams()` dùng UTF-8 cho kênh điều khiển.
 - **Chào client (`#L136`):** Gọi `reply(FtpReply.SERVICE_READY, "Service ready")` (`#L293-L299` — **điểm duy nhất** trong toàn bộ dự án ghi dòng phản hồi `<code > <message>\r\n` ra kênh điều khiển).
 - **Đọc và tách lệnh (`#L138-L165`):** Đọc từng dòng từ `reader.readLine()`. Nếu hết timeout (`SocketTimeoutException` ở `#L142-L145`) thì trả `421` rồi thoát vòng lặp. Nếu client đóng kết nối (`line == null` ở `#L146-L148`) cũng thoát. Dòng hợp lệ được cắt tại dấu cách đầu tiên thành `commandName` (uppercase) và `arg`, rồi truyền vào `dispatch()`.
 

@@ -51,13 +51,22 @@ Code: [`core/FtpServer.java`](src/main/java/ftpserver/core/FtpServer.java), meth
 ```java
 while (running) {
     Socket client = listener.accept();                 // (1) TCP handshake xong, có Socket
-    ClientSession session = new ClientSession(client, registry, userManager, pathResolver, config);
-    pool.submit(session);                               // (2) giao cho 1 trong 20 thread
+    String ip = client.getInetAddress().getHostAddress();
+    if (limiter.tryAcquire(ip) != ConnectionLimiter.Result.ACQUIRED) {
+        reject(client, "421 ...");                     // (2) từ chối vượt giới hạn
+        continue;
+    }
+    ClientSession session = new ClientSession(...);
+    pool.execute(() -> {                                // (3) virtual thread
+        try { session.run(); }
+        finally { limiter.release(ip); }
+    });
 }
 ```
 
 - **(1)** `accept()` chặn tới khi có client — bản thân `Socket` object chính là "đường ống" byte hai chiều, chưa có gì đi qua cả.
-- **(2)** `pool.submit(session)` không chạy `session.run()` ngay tại thread chính — nó xếp vào `ExecutorService` (`Executors.newFixedThreadPool(20)`), một trong 20 thread rảnh sẽ lấy ra và gọi `run()`. Thread chính quay lại `accept()` ngay lập tức, không chờ.
+- **(2)** `ConnectionLimiter` chặn tối đa `100` session toàn server và `5` session/IP. Khi hết quota, server trả `421` và đóng socket thay vì để kết nối chờ trong hàng đợi không giới hạn.
+- **(3)** Session được chạy trên virtual thread; permit IP/toàn cục luôn được trả lại trong `finally` khi session kết thúc.
 
 Từ đây, **mỗi `ClientSession` chạy độc lập trên một thread riêng, dữ liệu của phiên này không bao giờ chạm phiên khác** vì mọi trạng thái (`state`, `currentDir`, `user`...) là field instance của `ClientSession`, không có biến `static` nào giữ dữ liệu phiên.
 
@@ -69,9 +78,9 @@ Code: [`core/ClientSession.java`](src/main/java/ftpserver/core/ClientSession.jav
 
 ```
 Socket.getInputStream()
-      │  bọc BufferedReader (US_ASCII)
+      │  bọc BufferedReader (UTF-8)
       ▼
-reader.readLine()          <-- BLOCK ở đây cho tới khi client gửi một dòng kết thúc CRLF
+reader.readLine()          <-- pre-auth idle timeout 14s; deadline tổng 15s
       │  String "RETR bao_cao.pdf"
       ▼
 tách commandName="RETR", arg="bao_cao.pdf"     (ClientSession.run(), dùng indexOf(' '))
@@ -92,6 +101,8 @@ session.reply(code, message)                ClientSession.reply()
       ▼
 Socket.getOutputStream()  →  byte chảy ra network  →  client nhận được dòng đáp ứng
 ```
+
+Sau khi xác thực thành công, deadline pre-auth bị hủy và socket chuyển sang `idle.timeout.seconds` (mặc định 300 giây).
 
 Vòng lặp `while (state != CLOSED)` trong `run()` quay lại `readLine()` ngay sau khi `dispatch()` xong — đây là lý do **một phiên chỉ xử lý được một lệnh tại một thời điểm**, tuần tự, không cần khoá gì cả.
 

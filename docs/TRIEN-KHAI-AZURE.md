@@ -2,17 +2,19 @@
 
 ```
 Terraform (terraform/)                       Ansible (ansible/)
-  RG, VNet, NSG, Public IP tĩnh,       →       VM-A [app]     (B2ats_v2, 1 GB, IP private 10.20.1.10):
-  VM-A (public) + data disk                      ftpserver (-Xmx192m) + admin-web, ~0,6-0,7 GB
+  RG, VNet, NSG, Public IP tĩnh,       →       VM-A [app]     (size theo vm_size, IP private 10.20.1.10):
+  VM-A (public) + data disk                      ftpserver (-Xmx512m) + admin-web
   VM-B (chỉ IP private 10.20.1.11)               VM-B [storage] (>= 2 GB, 10.20.1.11): SeaweedFS (S3 :8333) + clamd (:3310)
   Azure PostgreSQL B1ms                          DB = Azure PostgreSQL Flexible B1ms (free for students)
   sinh ansible/inventory/hosts.ini
 ```
 
+Terraform mặc định tạo VM-A 1 GB; profile 100 phiên cần VM-A 4 GB (ví dụ `vm_size = "Standard_B2als_v2"`). Heap Java được giới hạn ở `512m`.
+
 VM-A chỉ chạy FTP + admin-web; lưu file (SeaweedFS) và quét mã độc (clamd) nằm trên VM-B. NSG của VM-B chỉ cho VM-A vào cổng `22`/`8333`/`3310`
 (clamd không có xác thực nên tuyệt đối không mở ra ngoài). Ansible vào VM-B qua ProxyCommand qua VM-A.
 
-NSG mở: `22` (chỉ `ssh_allowed_cidr`), `2121` và `50000-50100` (`ftp_allowed_cidr`). Admin-web mặc định chỉ bind `127.0.0.1:8080`, vào qua SSH tunnel;
+NSG mở: `22` (chỉ `ssh_allowed_cidr`), `2121` và `50000-50199` (`ftp_allowed_cidr`). Admin-web mặc định chỉ bind `127.0.0.1:8080`, vào qua SSH tunnel;
 đặt `admin_web_allowed_cidr = "<IP>/32"` trong `terraform.tfvars` rồi `terraform apply` + chạy lại playbook để vào thẳng `http://<public_ip>:8080` (HTTP, chỉ nên mở cho vài IP).
 
 ## Yêu cầu

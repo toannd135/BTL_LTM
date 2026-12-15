@@ -13,7 +13,11 @@ import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
 
 import javax.net.ssl.SSLSocket;
 
@@ -34,6 +38,8 @@ import ftpserver.tls.TlsSupport;
 
 public class ClientSession implements Runnable {
 
+    private static final int PRE_AUTH_IDLE_TIMEOUT_MS = 14_000;
+    private static final int PRE_AUTH_DEADLINE_SECONDS = 15;
 
     private static final Set<String> NOT_IMPLEMENTED = Set.of("ABOR");
     private static final Set<String> TLS_EXEMPT = Set.of("AUTH", "FEAT", "REIN", "QUIT", "NOOP", "SYST", "OPTS");
@@ -55,11 +61,12 @@ public class ClientSession implements Runnable {
     private final ScanService scan;
     private final FileStore store;
     private final SessionRegistry sessions;
+    private final ScheduledExecutorService preAuthScheduler;
     private RbacService.Grants grants;
     private final Set<Long> breakglassLogged = new HashSet<>();
     private BufferedReader reader;
     private PrintWriter writer;
-    private SessionState state = SessionState.CONNECTED;
+    private volatile SessionState state = SessionState.CONNECTED;
     private String pendingUsername;
     private User user;
     private Path currentDir;
@@ -77,7 +84,8 @@ public class ClientSession implements Runnable {
 
     public ClientSession(Socket controlSocket, CommandRegistry registry,
                           UserManager userManager, PathResolver pathResolver, Config config,
-                          TlsSupport tls, AuditLog audit, Services services) {
+                          TlsSupport tls, AuditLog audit, Services services,
+                          ScheduledExecutorService preAuthScheduler) {
         this.sessionId = "S" + COUNTER.incrementAndGet();
         this.controlSocket = controlSocket;
         this.registry = registry;
@@ -92,6 +100,7 @@ public class ClientSession implements Runnable {
         this.scan = services.scan();
         this.store = services.store();
         this.sessions = services.sessions();
+        this.preAuthScheduler = preAuthScheduler;
         this.ioSocket = controlSocket;
     }
 
@@ -100,8 +109,14 @@ public class ClientSession implements Runnable {
         if (sessions != null) {
             sessions.register(this, remoteIp());
         }
+        ScheduledFuture<?> preAuthDeadline = null;
         try {
-            controlSocket.setSoTimeout(config.idleTimeoutSeconds() * 1000);
+            preAuthDeadline = preAuthScheduler.schedule(() -> {
+                if (!isAuthenticated()) {
+                    closeQuietly(controlSocket);
+                }
+            }, PRE_AUTH_DEADLINE_SECONDS, TimeUnit.SECONDS);
+            ioSocket.setSoTimeout(PRE_AUTH_IDLE_TIMEOUT_MS);
             openStreams();
 
             reply(FtpReply.SERVICE_READY, "Service ready");
@@ -111,7 +126,9 @@ public class ClientSession implements Runnable {
                 try {
                     line = reader.readLine();
                 } catch (SocketTimeoutException e) {
-                    reply(FtpReply.SERVICE_NOT_AVAILABLE, "Idle timeout, closing control connection");
+                    reply(FtpReply.SERVICE_NOT_AVAILABLE, isAuthenticated()
+                            ? "Idle timeout, closing control connection"
+                            : "Login timeout, closing control connection");
                     break;
                 }
                 if (line == null) {
@@ -134,10 +151,21 @@ public class ClientSession implements Runnable {
                 }
 
                 dispatch(commandName, arg);
+                if (isAuthenticated()) {
+                    ioSocket.setSoTimeout(config.idleTimeoutSeconds() * 1000);
+                    if (preAuthDeadline != null) {
+                        preAuthDeadline.cancel(false);
+                    }
+                }
             }
+        } catch (RejectedExecutionException e) {
+            System.err.println("[" + sessionId + "] could not schedule pre-auth timeout: " + e.getMessage());
         } catch (IOException e) {
             System.err.println("[" + sessionId + "] connection error: " + e.getMessage());
         } finally {
+            if (preAuthDeadline != null) {
+                preAuthDeadline.cancel(false);
+            }
             cleanup();
         }
     }
@@ -150,6 +178,7 @@ public class ClientSession implements Runnable {
     public void upgradeToTls() throws IOException {
         reply(FtpReply.AUTH_OK, "Proceed with negotiation");
         ioSocket = tls.wrap(controlSocket);
+        ioSocket.setSoTimeout(PRE_AUTH_IDLE_TIMEOUT_MS);
         tlsActive = true;
         pbszDone = false;
         protPrivate = false;

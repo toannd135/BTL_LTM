@@ -11,13 +11,13 @@ flowchart TB
   subgraph AZ["Azure subscription: Azure for Students, region eastasia"]
     subgraph RG["Resource group rg-ftpsrv"]
       subgraph VNET["VNet vnet-ftpsrv 10.20.0.0/16 - subnet 10.20.1.0/24"]
-        VMA["VM-A B2ats_v2 1 GB<br/>10.20.1.10 + public IP<br/>ftpserver + admin-web"]
+        VMA["VM-A 4 GB profile (Terraform default 1 GB)<br/>10.20.1.10 + public IP<br/>ftpserver + admin-web"]
         VMB["VM-B B2als_v2 4 GB<br/>10.20.1.11<br/>SeaweedFS + clamd"]
       end
       PG[("Azure PostgreSQL Flexible B1ms<br/>psql-ftpsrv-xxxxxx")]
     end
   end
-  user -- "2121, 50000-50100" --> VMA
+  user -- "2121, 50000-50199" --> VMA
   admin -- "8080 / SSH tunnel" --> VMA
   VMA -- "S3 :8333" --> VMB
   VMA -- "clamd :3310" --> VMB
@@ -91,7 +91,7 @@ flowchart LR
     subgraph NSGA["NSG VM-A"]
       A1["100 Allow 22 từ ssh_allowed_cidr"]
       A2["110 Allow 2121 từ ftp_allowed_cidr"]
-      A3["120 Allow 50000-50100 từ ftp_allowed_cidr"]
+      A3["120 Allow 50000-50199 từ ftp_allowed_cidr"]
       A4["130 Allow 8080 chỉ khi đặt admin_web_allowed_cidr"]
     end
     VMA["VM-A 10.20.1.10"]
@@ -118,8 +118,8 @@ clamd không có xác thực, vì vậy cổng 3310 chỉ được mở cho VM-A
 
 ```mermaid
 flowchart TB
-  subgraph VMA["VM-A (1 GB RAM + swap 2 GB) - /srv/ftp trên data disk"]
-    FTP["ftp: ftpserver.jar<br/>-Xmx192m, user uid 10001<br/>2121 + 50000-50100"]
+  subgraph VMA["VM-A (4 GB profile + swap 2 GB; Terraform default 1 GB) - /srv/ftp trên data disk"]
+    FTP["ftp: ftpserver.jar<br/>-Xmx512m, user uid 10001<br/>2121 + 50000-50199"]
     ADM["admin: FastAPI + boto3<br/>8080"]
     CFG[("config/ftpserver.conf<br/>.env 0600<br/>logs, data, quarantine")]
     FTP --- CFG

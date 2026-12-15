@@ -237,7 +237,7 @@ def page_cicd():
 FW_ROWS = [
     ("nsg-ftpsrv", "ssh_allowed_cidr", "22/TCP", "Allow", "SSH quản trị VM-A"),
     ("nsg-ftpsrv", "ftp_allowed_cidr", "2121/TCP", "Allow", "FTP control"),
-    ("nsg-ftpsrv", "ftp_allowed_cidr", "50000-50100/TCP", "Allow", "FTP passive data"),
+    ("nsg-ftpsrv", "ftp_allowed_cidr", "50000-50199/TCP", "Allow", "FTP passive data"),
     ("nsg-ftpsrv", "admin_web_allowed_cidr (tuỳ chọn)", "8080/TCP", "Allow", "Trang quản trị"),
     ("nsg-ftpsrv-storage", "10.20.1.10 (VM-A)", "22, 8333, 3310/TCP", "Allow", "SSH (ProxyCommand), S3, clamd"),
     ("nsg-ftpsrv-storage", "VirtualNetwork", "*", "Deny", "Chặn mọi máy khác trong VNet"),
